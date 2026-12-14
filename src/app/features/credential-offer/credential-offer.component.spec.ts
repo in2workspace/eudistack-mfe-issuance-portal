@@ -105,6 +105,21 @@ describe('CredentialOfferComponent', () => {
     fixture.detectChanges();
   }
 
+  /** The choice cards hold a title and a description: they are found by the start of their text. */
+  function card(element: HTMLElement, title: string): HTMLButtonElement | undefined {
+    return Array.from(element.querySelectorAll('[data-testid="where-choice"] button')).find((b) =>
+      b.textContent?.trim().startsWith(title),
+    ) as HTMLButtonElement | undefined;
+  }
+
+  /** Desktop: «En mi móvil» shows the QR. */
+  function chooseMobile(element: HTMLElement): void {
+    const button = card(element, 'En mi móvil')!;
+    button.focus();
+    button.click();
+    fixture.detectChanges();
+  }
+
   const dialog = (element: HTMLElement) => element.querySelector('[role="dialog"]');
 
   it('asks the flow for the offer when the screen opens', async () => {
@@ -125,6 +140,7 @@ describe('CredentialOfferComponent', () => {
     present(582);
 
     const element = await render();
+    chooseMobile(element);
 
     expect(element.querySelector('h1')?.textContent?.trim()).toBe('Guarda tu DoctorID en tu cartera');
   });
@@ -140,10 +156,83 @@ describe('CredentialOfferComponent', () => {
   });
 
   describe('on a computer', () => {
+    it('asks where to keep it before the QR, with two equal cards and the note', async () => {
+      flow.typeName.set('DoctorID');
+      present(582);
+
+      const element = await render();
+
+      expect(element.querySelector('h1')?.textContent?.trim()).toBe('¿Dónde quieres tener tu DoctorID?');
+      const cards = Array.from(element.querySelectorAll<HTMLButtonElement>('[data-testid="where-choice"] button'));
+      expect(cards.map((c) => c.querySelector('span')?.textContent?.trim())).toEqual(['En mi móvil', 'En este ordenador']);
+      expect(cards[0].textContent).toContain('Escanearás un código QR con la cámara.');
+      expect(cards[1].textContent).toContain('Solo si entras en este ordenador con tu propio usuario.');
+      expect(cards[0].className).toBe(cards[1].className);
+      expect(element.textContent).toContain('Tu DoctorID quedará protegido con la llave de acceso que crees allí.');
+      expect(element.querySelector('img[width="280"]')).toBeNull();
+      expect(element.querySelector('[data-testid="save-steps"]')).toBeNull();
+      expect(buttonWith(element, 'Ya lo he guardado')).toBeUndefined();
+      expect(openWallet).not.toHaveBeenCalled();
+    });
+
+    it('falls back to «acreditación» in the choice title when the service gives no name', async () => {
+      present(582);
+
+      const element = await render();
+
+      expect(element.querySelector('h1')?.textContent?.trim()).toBe('¿Dónde quieres tener tu acreditación?');
+    });
+
+    it('«En mi móvil» shows the QR view and moves the focus to its title', async () => {
+      present(582);
+      const element = await render();
+
+      chooseMobile(element);
+
+      expect(element.querySelector('[data-testid="where-choice"]')).toBeNull();
+      expect(element.querySelector('img[width="280"]')).not.toBeNull();
+      expect(document.activeElement).toBe(element.querySelector('h1'));
+      expect(element.querySelector('h1')?.textContent?.trim()).toBe('Guarda tu acreditación en tu cartera');
+    });
+
+    it('«Cambiar dónde guardarlo» goes back to the choice, with the focus on its title', async () => {
+      present(582);
+      const element = await render();
+      chooseMobile(element);
+
+      click(element, 'Cambiar dónde guardarlo');
+
+      expect(element.querySelector('[data-testid="where-choice"]')).not.toBeNull();
+      expect(element.querySelector('img[width="280"]')).toBeNull();
+      expect(document.activeElement).toBe(element.querySelector('h1'));
+    });
+
+    it('the old link «¿Prefieres guardarlo en este ordenador?» and the notice are gone', async () => {
+      present(582);
+      const element = await render();
+      chooseMobile(element);
+
+      expect(element.textContent).not.toContain('¿Prefieres guardar');
+      expect(dialog(element)).toBeNull();
+      expect(buttonWith(element, 'Cambiar dónde guardarlo')).toBeDefined();
+    });
+
+    it('«En este ordenador» opens the wallet at once, with no notice, and keeps the choice on screen', async () => {
+      present(582);
+      const element = await render();
+
+      card(element, 'En este ordenador')!.click();
+
+      expect(dialog(element)).toBeNull();
+      expect(openWallet).toHaveBeenCalledWith(ONBOARDING_URL);
+      expect(element.querySelector('[data-testid="where-choice"]')).not.toBeNull();
+    });
+
     it('AC-02, AC-14: the QR is the main action and there is no link to copy', async () => {
       present(582);
 
       const element = await render();
+      chooseMobile(element);
 
       expect(element.querySelector('h1')?.textContent?.trim()).toBe('Guarda tu acreditación en tu cartera');
       const steps = Array.from(element.querySelectorAll('[data-testid="save-steps"] li')).map((li) => li.textContent?.trim());
@@ -163,66 +252,9 @@ describe('CredentialOfferComponent', () => {
       present(582);
 
       const element = await render();
+      chooseMobile(element);
 
       expect(element.querySelector('[role="timer"]')?.textContent).toContain('El código QR caduca en 09:42');
-    });
-
-    it('AC-14: opening the wallet is a text link under the countdown that opens the personal computer notice', async () => {
-      present(582);
-      const element = await render();
-      const link = buttonWith(element, '¿Prefieres guardar tu acreditación en este ordenador?')!;
-
-      expect(link.compareDocumentPosition(element.querySelector('[role="timer"]')!)).toBe(Node.DOCUMENT_POSITION_PRECEDING);
-      click(element, '¿Prefieres guardar tu acreditación en este ordenador?');
-
-      expect(dialog(element)?.textContent).toContain('¿Guardar tu acreditación en este ordenador?');
-      expect(dialog(element)?.textContent).toContain('Hazlo solo si entras en este ordenador con tu propio usuario.');
-      expect(dialog(element)?.textContent).toContain('Si no estás seguro, usa tu móvil.');
-      expect(document.activeElement?.textContent?.trim()).toBe('Usar mi móvil');
-      expect(openWallet).not.toHaveBeenCalled();
-    });
-
-    it('AC-14: «Usar mi móvil», the recommended option, is the highlighted one', async () => {
-      present(582);
-      const element = await render();
-      click(element, '¿Prefieres guardar tu acreditación en este ordenador?');
-
-      expect(buttonWith(element, 'Usar mi móvil')!.className).toContain('bg-brand-secondary');
-      expect(buttonWith(element, 'Sí, es mi usuario')!.className).not.toContain('bg-brand-secondary');
-    });
-
-    it('AC-14: «Usar mi móvil» goes back to the QR without opening the wallet', async () => {
-      present(582);
-      const element = await render();
-      click(element, '¿Prefieres guardar tu acreditación en este ordenador?');
-
-      click(element, 'Usar mi móvil');
-
-      expect(dialog(element)).toBeNull();
-      expect(openWallet).not.toHaveBeenCalled();
-      expect(document.activeElement?.textContent?.trim()).toBe('¿Prefieres guardar tu acreditación en este ordenador?');
-    });
-
-    it('AC-14: Escape goes back to the QR without opening the wallet', async () => {
-      present(582);
-      const element = await render();
-      click(element, '¿Prefieres guardar tu acreditación en este ordenador?');
-
-      document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      fixture.detectChanges();
-
-      expect(dialog(element)).toBeNull();
-      expect(openWallet).not.toHaveBeenCalled();
-    });
-
-    it('AC-14: «Sí, es mi usuario» opens the wallet with the QR address', async () => {
-      present(582);
-      const element = await render();
-      click(element, '¿Prefieres guardar tu acreditación en este ordenador?');
-
-      click(element, 'Sí, es mi usuario');
-
-      expect(openWallet).toHaveBeenCalledWith(ONBOARDING_URL);
     });
 
     it('UX CGCOM punto 3: the first time it opens the address and remembers it; the second time it asks for a new one first', async () => {
@@ -232,13 +264,11 @@ describe('CredentialOfferComponent', () => {
       present(582);
       const element = await render();
 
-      click(element, '¿Prefieres guardar tu acreditación en este ordenador?');
-      click(element, 'Sí, es mi usuario');
+      card(element, 'En este ordenador')!.click();
       expect(openWallet).toHaveBeenCalledTimes(1);
       expect(flow.renew).not.toHaveBeenCalled();
 
-      click(element, '¿Prefieres guardar tu acreditación en este ordenador?');
-      click(element, 'Sí, es mi usuario');
+      card(element, 'En este ordenador')!.click();
       await Promise.resolve();
 
       expect(openWallet).toHaveBeenCalledTimes(1);
@@ -260,6 +290,7 @@ describe('CredentialOfferComponent', () => {
       try {
         present(582);
         const element = await render();
+        chooseMobile(element);
         expect(flow.checkSaved).not.toHaveBeenCalled();
         expect(element.querySelector('[data-testid="auto-continue"]')).not.toBeNull();
 
@@ -271,17 +302,44 @@ describe('CredentialOfferComponent', () => {
       }
     });
 
-    it('AC-05: without QR, opening the wallet becomes the main button and still shows the notice', async () => {
+    it('UX CGCOM punto 7: it also asks on the choice screen and after choosing the computer', async () => {
+      const ticks: (() => void)[] = [];
+      const every = jest.spyOn(globalThis, 'setInterval').mockImplementation(((fn: () => void, ms?: number) => {
+        if (ms === CredentialOfferComponent.SAVED_CHECK_INTERVAL_MS) {
+          ticks.push(fn);
+        }
+        return 0 as unknown as ReturnType<typeof setInterval>;
+      }) as typeof setInterval);
+      try {
+        present(582);
+        const element = await render();
+        expect(element.querySelector('[data-testid="where-choice"]')).not.toBeNull();
+
+        ticks.forEach((tick) => tick());
+        await Promise.resolve();
+        expect(flow.checkSaved).toHaveBeenCalledTimes(1);
+
+        card(element, 'En este ordenador')!.click();
+        fixture.detectChanges();
+        ticks.forEach((tick) => tick());
+        await Promise.resolve();
+        expect(flow.checkSaved).toHaveBeenCalledTimes(2);
+      } finally {
+        every.mockRestore();
+      }
+    });
+
+    it('AC-05: without QR, opening the wallet becomes the main button and opens the wallet at once', async () => {
       present(582, LONG_URL);
       const element = await render();
+      chooseMobile(element);
 
       expect(element.textContent).toContain('No hemos podido crear el código QR.');
       expect(element.querySelector('app-credential-offer-url-box')).toBeNull();
-      expect(buttonWith(element, '¿Prefieres guardar tu acreditación en este ordenador?')).toBeUndefined();
       click(element, 'Abrir en mi cartera');
 
-      expect(dialog(element)).not.toBeNull();
-      expect(openWallet).not.toHaveBeenCalled();
+      expect(dialog(element)).toBeNull();
+      expect(openWallet).toHaveBeenCalledWith(LONG_URL);
     });
 
     it('AC-05: when the QR fails to generate, behaves as without QR', async () => {
@@ -289,6 +347,7 @@ describe('CredentialOfferComponent', () => {
       present(582);
 
       const element = await render();
+      chooseMobile(element);
 
       expect(element.querySelector('img[width="280"]')).toBeNull();
       expect(element.textContent).toContain('No hemos podido crear el código QR.');
@@ -311,7 +370,8 @@ describe('CredentialOfferComponent', () => {
       expect(open.hasAttribute('target')).toBe(false);
       expect(open.compareDocumentPosition(element.querySelector('img[width="280"]')!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
       expect(element.textContent).toContain('¿Tienes tu cartera en otro móvil u ordenador? Escanea este código QR:');
-      expect(buttonWith(element, '¿Prefieres guardar tu acreditación en este ordenador?')).toBeUndefined();
+      expect(element.querySelector('[data-testid="where-choice"]')).toBeNull();
+      expect(buttonWith(element, 'Cambiar dónde guardarlo')).toBeUndefined();
     });
   });
 
@@ -321,12 +381,14 @@ describe('CredentialOfferComponent', () => {
       present(-1);
 
       const element = await render();
+      if (!onPhone) {
+        chooseMobile(element);
+      }
 
       expect(element.querySelector('img[width="280"]')?.classList).toContain('opacity-30');
       expect(statusRegions(element).map((s) => s.textContent).join()).toContain('El código QR ha caducado.');
       expect(element.querySelector('a[href]')).toBeNull();
       expect(element.querySelector('app-credential-offer-url-box')).toBeNull();
-      expect(buttonWith(element, '¿Prefieres guardar tu acreditación en este ordenador?')).toBeUndefined();
       expect(element.querySelector('[role="timer"]')).toBeNull();
     });
 
@@ -341,6 +403,7 @@ describe('CredentialOfferComponent', () => {
     it('EUD-286 AC-06, EUD-359 AC-07: «Pedir un código QR nuevo» asks the flow for a new code', async () => {
       present(-1);
       const element = await render();
+      chooseMobile(element);
 
       click(element, 'Pedir un código QR nuevo');
 
@@ -350,11 +413,12 @@ describe('CredentialOfferComponent', () => {
   });
 
   describe('Ya lo he guardado (AD-10, FR-16)', () => {
-    it('AC-05: on a computer it is the main action, with the countdown before it and the discreet wallet link after it', async () => {
+    it('AC-05: on a computer it is the main action, with the countdown before it and the discreet change link after it', async () => {
       present(582);
       const element = await render();
+      chooseMobile(element);
       const saved = buttonWith(element, 'Ya lo he guardado')!;
-      const link = buttonWith(element, '¿Prefieres guardar tu acreditación en este ordenador?')!;
+      const link = buttonWith(element, 'Cambiar dónde guardarlo')!;
 
       expect(saved.className).toContain('bg-brand-secondary');
       expect(link.className).not.toContain('bg-brand-secondary');
@@ -378,6 +442,9 @@ describe('CredentialOfferComponent', () => {
       mobile.set(onPhone);
       present(582);
       const element = await render();
+      if (!onPhone) {
+        chooseMobile(element);
+      }
 
       click(element, 'Ya lo he guardado');
 
@@ -389,6 +456,7 @@ describe('CredentialOfferComponent', () => {
       flow.declareSaved.mockReturnValue(new Promise(() => undefined));
       present(582);
       const element = await render();
+      chooseMobile(element);
 
       click(element, 'Ya lo he guardado');
       buttonWith(element, 'Ya lo he guardado')!.click();
@@ -401,6 +469,7 @@ describe('CredentialOfferComponent', () => {
       flow.declareSaved.mockResolvedValueOnce('failed').mockResolvedValueOnce('saved');
       present(582);
       const element = await render();
+      chooseMobile(element);
       const region = element.querySelector('[data-testid="save-failed"]')!;
       expect(region.getAttribute('aria-live')).toBe('polite');
       expect(region.textContent?.trim()).toBe('');
@@ -425,6 +494,7 @@ describe('CredentialOfferComponent', () => {
       flow.declareSaved.mockResolvedValue('handled');
       present(582);
       const element = await render();
+      chooseMobile(element);
 
       click(element, 'Ya lo he guardado');
       await fixture.whenStable();
@@ -438,6 +508,7 @@ describe('CredentialOfferComponent', () => {
       flow.declareSaved.mockResolvedValue('failed');
       present(582);
       const element = await render();
+      chooseMobile(element);
       click(element, 'Ya lo he guardado');
       await fixture.whenStable();
       fixture.detectChanges();
@@ -449,6 +520,7 @@ describe('CredentialOfferComponent', () => {
       present(-1);
 
       const element = await render();
+      chooseMobile(element);
 
       expect(buttonWith(element, 'Ya lo he guardado')).toBeDefined();
     });
@@ -457,6 +529,7 @@ describe('CredentialOfferComponent', () => {
       present(582);
 
       const element = await render();
+      chooseMobile(element);
 
       expect(element.textContent).not.toContain('He terminado');
     });
@@ -465,6 +538,7 @@ describe('CredentialOfferComponent', () => {
       present(582);
 
       const element = await render();
+      chooseMobile(element);
 
       expect(buttonWith(element, 'Cancelar')).toBeUndefined();
       expect(element.textContent).not.toContain('Marcar como completado');
@@ -509,14 +583,16 @@ describe('CredentialOfferComponent', () => {
     setUp();
 
     const element = await render();
+    if (!onPhone && _state !== 'generating') {
+      chooseMobile(element);
+    }
 
     expect(await axe(element)).toHaveNoViolations();
   });
 
-  it('NFR-3: has no accessibility violations with the personal computer notice open', async () => {
+  it('NFR-3: has no accessibility violations on the choice screen', async () => {
     present(582);
     const element = await render();
-    click(element, '¿Prefieres guardar tu acreditación en este ordenador?');
 
     expect(await axe(element)).toHaveNoViolations();
   });

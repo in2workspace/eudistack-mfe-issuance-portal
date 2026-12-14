@@ -1,4 +1,4 @@
-import { Component, NgZone, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { Component, ElementRef, NgZone, OnDestroy, OnInit, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
@@ -23,9 +23,10 @@ import { markOpened, wasOpened } from './opened-addresses';
  *
  * «Ya lo he guardado» es la acción principal de la pantalla (AD-10); no hay
  * botón para terminar. En el móvil, abrir la cartera va antes del QR, sin
- * aviso. En el ordenador, el QR es lo principal y abrir la cartera es un
- * enlace discreto que antes muestra el aviso de ordenador personal; sin QR,
- * pasa a ser el botón principal con el mismo aviso (prd.md FR-07).
+ * aviso. En el ordenador, antes del QR se elige dónde guardarla: «En mi
+ * móvil» (el QR) o «En este ordenador» (abre la cartera aquí, sin aviso
+ * aparte: la elección lo sustituye). Sin QR, abrir la cartera es el botón
+ * principal (prd.md FR-07).
  */
 @Component({
   selector: 'app-credential-offer',
@@ -49,7 +50,10 @@ export class CredentialOfferComponent implements OnInit, OnDestroy {
   /** El QR no se ha podido generar: se muestran el botón y el enlace igualmente (ac.md AC-05). */
   protected readonly qrFailed = signal(false);
   protected readonly withoutQr = computed(() => this.status() === 'ready-without-qr' || this.qrFailed());
-  protected readonly personalComputerNoticeOpen = signal(false);
+  /** Ordenador: dónde guardarla. «choosing» es la pantalla de elegir; «phone», el QR; «computer», la cartera abierta aquí. */
+  protected readonly choice = signal<'choosing' | 'phone' | 'computer'>('choosing');
+  private readonly titleEl = viewChild<ElementRef<HTMLElement>>('titleEl');
+  private titleFocusPending = false;
   private readonly document = inject(DOCUMENT);
   /** Salir from the QR step (UX CGCOM, punto 2): same confirmation as Cancelar in Correo and Datos. */
   protected readonly journeyExit = inject(JourneyExitService);
@@ -72,6 +76,14 @@ export class CredentialOfferComponent implements OnInit, OnDestroy {
   protected readonly saveFailed = signal(false);
 
   constructor() {
+    // When the view changes (choice <-> QR), focus moves to the new title, so a screen reader announces it.
+    effect(() => {
+      const title = this.titleEl();
+      if (title && this.titleFocusPending) {
+        this.titleFocusPending = false;
+        title.nativeElement.focus();
+      }
+    });
     // El QR se genera para cada dirección que cabe en él, y se conserva
     // (atenuado) cuando caduca.
     effect(() => {
@@ -133,17 +145,26 @@ export class CredentialOfferComponent implements OnInit, OnDestroy {
     void this.flow.newCode(this.requestId);
   }
 
-  /** En el ordenador, abrir el wallet pasa antes por el aviso de ordenador personal (ac.md AC-14). */
-  onUseThisComputer(): void {
-    this.personalComputerNoticeOpen.set(true);
+  /** «En mi móvil»: shows the QR. */
+  onChoosePhone(): void {
+    this.titleFocusPending = true;
+    this.choice.set('phone');
   }
 
-  onUseMobile(): void {
-    this.personalComputerNoticeOpen.set(false);
+  /** «Cambiar dónde guardarlo»: back to the choice. */
+  onChangeWhere(): void {
+    this.titleFocusPending = true;
+    this.choice.set('choosing');
   }
 
-  onContinueOnThisComputer(): void {
-    this.personalComputerNoticeOpen.set(false);
+  /** «En este ordenador»: the choice replaces the personal computer notice, so it opens the wallet at once. */
+  onChooseThisComputer(): void {
+    this.choice.set('computer');
+    this.onOpenOnThisComputer();
+  }
+
+  /** Opens the wallet in this computer (new tab). An address already opened is renewed first (UX CGCOM, punto 3). */
+  onOpenOnThisComputer(): void {
     const url = this.address();
     if (!url) {
       return;
