@@ -47,6 +47,7 @@ describe('CredentialOfferComponent', () => {
     flow = {
       enter: jest.fn().mockResolvedValue(undefined),
       newCode: jest.fn().mockResolvedValue(undefined),
+      renew: jest.fn().mockResolvedValue(undefined),
       declareSaved: jest.fn().mockResolvedValue('saved'),
       typeName: signal<string | null>(null),
     };
@@ -219,6 +220,29 @@ describe('CredentialOfferComponent', () => {
       click(element, 'Seguir en este ordenador');
 
       expect(openWallet).toHaveBeenCalledWith(ONBOARDING_URL);
+    });
+
+    it('UX CGCOM punto 3: the first time it opens the address and remembers it; the second time it asks for a new one first', async () => {
+      sessionStorage.clear();
+      const tab = { opener: {}, location: { replace: jest.fn() }, close: jest.fn() };
+      const open = jest.spyOn(window, 'open').mockReturnValue(tab as unknown as Window);
+      present(582);
+      const element = await render();
+
+      click(element, '¿Tu cartera está en este dispositivo? Ábrela aquí');
+      click(element, 'Seguir en este ordenador');
+      expect(openWallet).toHaveBeenCalledTimes(1);
+      expect(flow.renew).not.toHaveBeenCalled();
+
+      click(element, '¿Tu cartera está en este dispositivo? Ábrela aquí');
+      click(element, 'Seguir en este ordenador');
+      await Promise.resolve();
+
+      expect(openWallet).toHaveBeenCalledTimes(1);
+      expect(open).toHaveBeenCalledWith('about:blank', '_blank');
+      expect(flow.renew).toHaveBeenCalledWith('r2');
+      open.mockRestore();
+      sessionStorage.clear();
     });
 
     it('AC-05: without QR, opening the wallet becomes the main button and still shows the notice', async () => {

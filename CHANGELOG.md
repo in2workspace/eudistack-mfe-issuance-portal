@@ -12,6 +12,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **Leaving the portal (UX review CGCOM, point 2)**: every control that ends the journey asks first, with one notice: "¿Salir del portal?" / "Tu solicitud sigue disponible. Para continuar, tendrás que volver a identificarte con tu certificado." / "Seguir aquí" · "Sí, salir" (withdrawing the journey keeps the request). It covers the X of Correo and Datos, "Salir" (was "Volver al inicio") when no more codes can be sent, "Salir" of the data-dispute notice and "Salir" of Final when requests are still pending. The QR step gets the X with the same notice (`JourneyExitService`); it had no way out. Comprobación loses its back arrow, which went to Inicio leaving the session open. Ayuda asks before discarding what was written.
 
+- **Single-use wallet address (UX review CGCOM, point 3)**: the portal remembers, in `sessionStorage`, the wallet addresses already opened from this browser. Opening one again ("¿Tu cartera está en este dispositivo? Ábrela aquí", or "Abrir en mi cartera" on a phone) first asks for a new offer (`POST /journey/offers`) and opens the new address; the QR shows it too. On a computer the tab is opened inside the click and gets the address afterwards, so the browser does not block it.
+
 ## [0.5.0] - 2026-11-27
 
 ### Changed

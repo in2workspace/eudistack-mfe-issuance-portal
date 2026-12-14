@@ -1,5 +1,5 @@
 import { Component, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import QRCode from 'qrcode';
@@ -11,6 +11,7 @@ import { MobileLayout, OPEN_WALLET } from '../../core/layout/mobile-layout';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { StepIndicatorComponent } from '../../shared/components/step-indicator/step-indicator.component';
 import { JourneyExitService } from '../../core/journey/journey-exit.service';
+import { markOpened, wasOpened } from './opened-addresses';
 
 /**
  * Paso QR (wireframes, QR; design.md §3.3 y AD-5). Estados de
@@ -48,6 +49,7 @@ export class CredentialOfferComponent implements OnInit, OnDestroy {
   protected readonly qrFailed = signal(false);
   protected readonly withoutQr = computed(() => this.status() === 'ready-without-qr' || this.qrFailed());
   protected readonly personalComputerNoticeOpen = signal(false);
+  private readonly document = inject(DOCUMENT);
   /** Salir from the QR step (UX CGCOM, punto 2): same confirmation as Cancelar in Correo and Datos. */
   protected readonly journeyExit = inject(JourneyExitService);
   protected readonly exitOpen = signal(false);
@@ -108,9 +110,47 @@ export class CredentialOfferComponent implements OnInit, OnDestroy {
   onContinueOnThisComputer(): void {
     this.personalComputerNoticeOpen.set(false);
     const url = this.address();
-    if (url) {
-      this.openWallet(url);
+    if (!url) {
+      return;
     }
+    if (!wasOpened(url)) {
+      markOpened(url);
+      this.openWallet(url);
+      return;
+    }
+    // The address was already opened and is single use (UX CGCOM, punto 3): a new one, then the wallet.
+    // The tab is opened now, inside the click, so the browser does not block it; it gets the address after.
+    const tab = this.document.defaultView?.open('about:blank', '_blank') ?? null;
+    void this.flow.renew(this.requestId).then(() => {
+      const fresh = this.address();
+      if (tab && fresh && fresh !== url && isHttps(fresh)) {
+        markOpened(fresh);
+        tab.opener = null;
+        tab.location.replace(fresh);
+      } else {
+        tab?.close();
+      }
+    });
+  }
+
+  /** Phone: same tab. An address already opened is renewed first (UX CGCOM, punto 3). */
+  onOpenOnPhone(event: Event): void {
+    const url = this.address();
+    if (!url) {
+      return;
+    }
+    if (!wasOpened(url)) {
+      markOpened(url);
+      return; // the link follows its href
+    }
+    event.preventDefault();
+    void this.flow.renew(this.requestId).then(() => {
+      const fresh = this.address();
+      if (fresh && fresh !== url && isHttps(fresh)) {
+        markOpened(fresh);
+        this.document.location.assign(fresh);
+      }
+    });
   }
 
   /** «Ya lo he guardado» (AD-10): declara guardada la solicitud y sigue; si no ha podido, se puede volver a pulsar. */
@@ -126,5 +166,13 @@ export class CredentialOfferComponent implements OnInit, OnDestroy {
       }
       this.saveFailed.set(result === 'failed');
     });
+  }
+}
+
+function isHttps(value: string): boolean {
+  try {
+    return new URL(value).protocol === 'https:';
+  } catch {
+    return false;
   }
 }

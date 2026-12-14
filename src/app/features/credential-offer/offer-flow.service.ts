@@ -120,6 +120,19 @@ export class OfferFlowService {
   }
 
   /**
+   * A new address before opening the wallet again (UX CGCOM, punto 3): the address already opened is single
+   * use, so it is renewed even if it has not expired. The QR shows the new one too.
+   */
+  async renew(requestId: string): Promise<void> {
+    if (this.presenter.status() === 'loading') {
+      return;
+    }
+    this.store.requestNewOffer(requestId, this._typeName());
+    this.presenter.startLoading();
+    return this.request('offers', requestId);
+  }
+
+  /**
    * «Ya lo he guardado» (design.md AD-10, §3.3 punto 6): declara guardada la
    * solicitud y sigue: a Solicitudes si queda alguna pendiente, o a Final si
    * no. El portal no comprueba que la cartera la haya guardado. Con 409
