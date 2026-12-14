@@ -237,5 +237,6 @@
   "stepHelp.title": "Problems?",
   "stepHelp.phone": "Call {{phone}}",
   "stepHelp.orEmail": "or write to {{email}}.",
-  "stepHelp.email": "Write to {{email}}."
+  "stepHelp.email": "Write to {{email}}.",
+  "credentialOffer.autoContinue": "When your wallet saves it, we will move on by ourselves. If nothing happens, press \"I have saved it\"."
 }

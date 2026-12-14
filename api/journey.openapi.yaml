@@ -372,6 +372,44 @@ paths:
               schema: { $ref: "#/components/schemas/Problem" }
 
   /journey/requests/{request_id}/saved:
+    get:
+      tags: [Journey]
+      operationId: checkRequestSaved
+      summary: Whether the attestation of a request is saved
+      description: |
+        UX review for CGCOM, point 7 (pending approval). The QR asks it every few seconds. While the request is not
+        saved, the service asks the issuance API for the process status; when the wallet has accepted the attestation
+        (`ISSUED` or `VALID`) the request becomes `saved`, as if the holder had declared it. Counts as journey
+        activity.
+      security: [{ idpAccessToken: [] }]
+      parameters:
+        - name: request_id
+          in: path
+          required: true
+          schema: { type: string, maxLength: 64 }
+          description: Identifier of the request in the journey.
+      responses:
+        "200":
+          description: Whether the request is saved.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [saved]
+                properties:
+                  saved: { type: boolean }
+        "400":
+          description: "`type` `bad_request`: malformed `request_id`."
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "409":
+          description: "`type` `step_not_allowed`: `request_id` is not a request of the journey or has no process."
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "410": { $ref: "#/components/responses/JourneyClosed" }
     post:
       tags: [Journey]
       operationId: declareRequestSaved

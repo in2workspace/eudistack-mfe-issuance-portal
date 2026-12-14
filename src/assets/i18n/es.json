@@ -237,5 +237,6 @@
   "stepHelp.title": "¿Problemas?",
   "stepHelp.phone": "Llama al {{phone}}",
   "stepHelp.orEmail": "o escribe a {{email}}.",
-  "stepHelp.email": "Escribe a {{email}}."
+  "stepHelp.email": "Escribe a {{email}}.",
+  "credentialOffer.autoContinue": "Cuando tu cartera lo guarde, seguiremos solos. Si no avanza, pulsa «Ya lo he guardado»."
 }

@@ -160,6 +160,29 @@ export class OfferFlowService {
     return 'saved';
   }
 
+  /**
+   * Asks the service whether the wallet already saved the attestation (UX CGCOM, punto 7): the QR asks every few
+   * seconds, and when it is saved goes on as «Ya lo he guardado» does. Any failure only means "not yet".
+   */
+  async checkSaved(requestId: string): Promise<boolean> {
+    try {
+      const state = await firstValueFrom(this.journeyApi.checkRequestSaved(requestId));
+      if (!state.saved || this.destroyed) {
+        return false;
+      }
+    } catch {
+      return false;
+    }
+    this.store.clear();
+    const journey = await this.readJourney();
+    if (journey === undefined || this.destroyed) {
+      return true;
+    }
+    this.presenter.reset();
+    void this.router.navigate(['/', hasPendingRequests(journey) ? REQUESTS_PATH : DONE_PATH]);
+    return true;
+  }
+
   private async request(call: OfferCall, requestId: string): Promise<void> {
     try {
       const offer = await firstValueFrom(this.call(call, requestId));

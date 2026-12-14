@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { Component, NgZone, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
@@ -87,12 +87,46 @@ export class CredentialOfferComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** How often the QR asks whether the wallet saved the attestation (UX CGCOM, punto 7). */
+  static readonly SAVED_CHECK_INTERVAL_MS = 4000;
+  private savedCheck: ReturnType<typeof setInterval> | undefined;
+  private checking = false;
+  private readonly zone = inject(NgZone);
+
   ngOnInit(): void {
     void this.flow.enter(this.requestId);
+    // Outside Angular's zone: a timer that never ends would keep the app from ever being stable. Each check
+    // goes back into the zone, so what it changes is rendered.
+    this.zone.runOutsideAngular(() => {
+      this.savedCheck = setInterval(() => this.zone.run(() => this.checkSaved()),
+        CredentialOfferComponent.SAVED_CHECK_INTERVAL_MS);
+    });
   }
 
   ngOnDestroy(): void {
+    this.stopSavedCheck();
     this.service.reset();
+  }
+
+  /** While the code is shown, asks whether the wallet saved it; the portal goes on by itself when it did. */
+  private checkSaved(): void {
+    if (this.checking || this.saving() || (this.status() !== 'ready' && this.status() !== 'ready-without-qr')) {
+      return;
+    }
+    this.checking = true;
+    void this.flow.checkSaved(this.requestId).then((saved) => {
+      this.checking = false;
+      if (saved) {
+        this.stopSavedCheck();
+      }
+    });
+  }
+
+  private stopSavedCheck(): void {
+    if (this.savedCheck !== undefined) {
+      clearInterval(this.savedCheck);
+      this.savedCheck = undefined;
+    }
   }
 
   onNewCode(): void {

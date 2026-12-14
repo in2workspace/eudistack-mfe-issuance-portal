@@ -49,6 +49,7 @@ describe('CredentialOfferComponent', () => {
       enter: jest.fn().mockResolvedValue(undefined),
       newCode: jest.fn().mockResolvedValue(undefined),
       renew: jest.fn().mockResolvedValue(undefined),
+      checkSaved: jest.fn().mockResolvedValue(false),
       declareSaved: jest.fn().mockResolvedValue('saved'),
       typeName: signal<string | null>(null),
     };
@@ -245,6 +246,29 @@ describe('CredentialOfferComponent', () => {
       expect(flow.renew).toHaveBeenCalledWith('r2');
       open.mockRestore();
       sessionStorage.clear();
+    });
+
+    it('UX CGCOM punto 7: while the code is shown it asks every few seconds whether the wallet saved it', async () => {
+      // The interval runs outside the zone; its callback is taken and run here, without waiting for it.
+      const ticks: (() => void)[] = [];
+      const every = jest.spyOn(globalThis, 'setInterval').mockImplementation(((fn: () => void, ms?: number) => {
+        if (ms === CredentialOfferComponent.SAVED_CHECK_INTERVAL_MS) {
+          ticks.push(fn);
+        }
+        return 0 as unknown as ReturnType<typeof setInterval>;
+      }) as typeof setInterval);
+      try {
+        present(582);
+        const element = await render();
+        expect(flow.checkSaved).not.toHaveBeenCalled();
+        expect(element.querySelector('[data-testid="auto-continue"]')).not.toBeNull();
+
+        ticks.forEach((tick) => tick());
+
+        expect(flow.checkSaved).toHaveBeenCalledWith('r2');
+      } finally {
+        every.mockRestore();
+      }
     });
 
     it('AC-05: without QR, opening the wallet becomes the main button and still shows the notice', async () => {
