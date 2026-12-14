@@ -9,6 +9,7 @@ import { formatCountdown } from '../../shared/format-countdown';
 import { REQUEST_ID_PARAM } from '../../core/journey/journey-paths';
 import { MobileLayout, OPEN_WALLET } from '../../core/layout/mobile-layout';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { StepHelpComponent } from '../../shared/components/step-help/step-help.component';
 import { StepIndicatorComponent } from '../../shared/components/step-indicator/step-indicator.component';
 import { JourneyExitService } from '../../core/journey/journey-exit.service';
 import { markOpened, wasOpened } from './opened-addresses';
@@ -28,7 +29,7 @@ import { markOpened, wasOpened } from './opened-addresses';
  */
 @Component({
   selector: 'app-credential-offer',
-  imports: [NgTemplateOutlet, TranslateModule, ConfirmDialogComponent, StepIndicatorComponent],
+  imports: [NgTemplateOutlet, TranslateModule, ConfirmDialogComponent, StepIndicatorComponent, StepHelpComponent],
   providers: [OfferFlowService],
   templateUrl: './credential-offer.component.html',
 })

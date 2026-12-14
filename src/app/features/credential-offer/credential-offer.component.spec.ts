@@ -11,6 +11,7 @@ import { CredentialOfferService, MAX_QR_PAYLOAD_CHARS } from './credential-offer
 import { OfferFlowService } from './offer-flow.service';
 import { MobileLayout, OPEN_WALLET } from '../../core/layout/mobile-layout';
 import { JourneyExitService } from '../../core/journey/journey-exit.service';
+import { PortalConfigService } from '../../core/config/portal-config.service';
 
 expect.extend(toHaveNoViolations);
 
@@ -57,6 +58,7 @@ describe('CredentialOfferComponent', () => {
       imports: [CredentialOfferComponent, TranslateModule.forRoot()],
       providers: [
         provideRouter([]),
+        { provide: PortalConfigService, useValue: { config: () => null } },
         { provide: MobileLayout, useValue: { mobile } },
         { provide: OPEN_WALLET, useValue: openWallet },
         { provide: JourneyExitService, useValue: { exiting: signal(false), exit: jest.fn() } },

@@ -13,6 +13,7 @@ import { JourneyIssuanceStore } from '../../../core/journey/journey-issuance.sto
 import { StepBackService } from '../../../shared/components/step-indicator/step-back.service';
 import { JourneyNavigator } from '../../../core/journey/journey-navigator';
 import { SESSION_ACTIONS } from '../../../core/session/session-actions';
+import { PortalConfigService } from '../../../core/config/portal-config.service';
 
 expect.extend(toHaveNoViolations);
 
@@ -79,6 +80,7 @@ describe('VerifyEmailComponent', () => {
       imports: [VerifyEmailComponent, TranslateModule.forRoot()],
       providers: [
         provideRouter([]),
+        { provide: PortalConfigService, useValue: { config: () => null } },
         { provide: JourneyApi, useValue: { getJourney, checkEmailCode, sendEmailCode, withdrawJourney } },
         { provide: JourneyNavigator, useValue: { toSessionExpired } },
         { provide: SESSION_ACTIONS, useValue: { restartLogin: jest.fn(), discardTokens } },

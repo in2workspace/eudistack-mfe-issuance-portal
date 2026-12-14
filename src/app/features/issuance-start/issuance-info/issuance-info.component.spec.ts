@@ -65,7 +65,12 @@ describe('IssuanceInfoComponent', () => {
 
     expect(compiled.querySelector('[data-testid="duration"]')?.textContent).toContain('issuanceInfo.duration');
     const handy = Array.from(compiled.querySelectorAll('[data-testid="handy"] li')).map((li) => li.textContent?.trim());
-    expect(handy).toEqual(['issuanceInfo.handy.certificate', 'issuanceInfo.handy.device']);
+    expect(handy).toEqual([
+      'issuanceInfo.handy.certificate',
+      'issuanceInfo.handy.device',
+      'issuanceInfo.handy.email',
+      'issuanceInfo.handy.unlock',
+    ]);
   });
 
   it('wireframes, Inicio: "Ten a mano" comes right before how long it takes, before "Empezar"', () => {

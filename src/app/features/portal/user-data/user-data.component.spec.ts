@@ -13,6 +13,7 @@ import { StepBackService } from '../../../shared/components/step-indicator/step-
 import { JourneyIssuanceStore } from '../../../core/journey/journey-issuance.store';
 import { JourneyNavigator } from '../../../core/journey/journey-navigator';
 import { SESSION_ACTIONS } from '../../../core/session/session-actions';
+import { PortalConfigService } from '../../../core/config/portal-config.service';
 
 expect.extend(toHaveNoViolations);
 
@@ -57,6 +58,7 @@ describe('UserDataComponent', () => {
       imports: [UserDataComponent, TranslateModule.forRoot()],
       providers: [
         provideRouter([]),
+        { provide: PortalConfigService, useValue: { config: () => null } },
         { provide: JourneyApi, useValue: { getJourney, withdrawJourney } },
         { provide: JourneyNavigator, useValue: { toSessionExpired, toCurrentStep } },
         { provide: EntitlementApi, useValue: { disputeRequestData } },
@@ -144,7 +146,7 @@ describe('UserDataComponent', () => {
 
       expect(element().querySelector('dl')).toBeNull();
       expect(element().textContent).toContain('Datos de tu DoctorID');
-      expect(button('Son correctos, continuar').disabled).toBe(false);
+      expect(button('Son correctos, crear mi DoctorID').disabled).toBe(false);
     });
 
     it('has no email field: the email is verified in Correo', () => {
@@ -165,11 +167,11 @@ describe('UserDataComponent', () => {
     });
   });
 
-  describe('Son correctos, continuar', () => {
+  describe('Son correctos, crear mi DoctorID', () => {
     it('goes to the QR of the request, which confirms it', () => {
       create();
 
-      click('Son correctos, continuar');
+      click('Son correctos, crear mi DoctorID');
 
       expect(navigate).toHaveBeenCalledWith(['/', 'requests', 'r2', 'offer']);
     });
@@ -178,8 +180,8 @@ describe('UserDataComponent', () => {
       navigate.mockReturnValue(new Promise(() => undefined));
       create();
 
-      button('Son correctos, continuar').click();
-      button('Son correctos, continuar').click();
+      button('Son correctos, crear mi DoctorID').click();
+      button('Son correctos, crear mi DoctorID').click();
 
       expect(navigate).toHaveBeenCalledTimes(1);
     });
@@ -188,11 +190,11 @@ describe('UserDataComponent', () => {
       navigate.mockResolvedValue(false);
       create();
 
-      button('Son correctos, continuar').click();
+      button('Son correctos, crear mi DoctorID').click();
       await fixture.whenStable();
       fixture.detectChanges();
 
-      expect(button('Son correctos, continuar').disabled).toBe(false);
+      expect(button('Son correctos, crear mi DoctorID').disabled).toBe(false);
     });
   });
 
@@ -346,7 +348,7 @@ describe('UserDataComponent', () => {
       create();
 
       const labels = Array.from(element().querySelectorAll('button')).map((b) => b.textContent?.trim());
-      const continueAt = labels.indexOf('Son correctos, continuar');
+      const continueAt = labels.indexOf('Son correctos, crear mi DoctorID');
       expect(continueAt).toBeGreaterThanOrEqual(0);
       expect(labels.indexOf('Mis datos no son correctos')).toBe(continueAt + 1);
     });
