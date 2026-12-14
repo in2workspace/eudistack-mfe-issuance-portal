@@ -8,11 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-## [0.5.1] - 2026-12-11
+## [0.5.1] - 2026-12-14
 
 ### Changed
 
-- La pantalla de error «No constas con derecho a esta atestación» muestra solo el correo en el contacto del soporte: ya no pinta el teléfono ni el horario del tenant, que en los entornos tenían valores de prueba. Sin correo de soporte no se muestra el recuadro, aunque el tenant tenga teléfono u horario. Las demás pantallas que muestran el soporte (Inicio, Sin solicitudes, Incidencias) no cambian. Cambio sin clave de Jira.
+- El contacto del soporte muestra solo el correo en la pantalla de error, Sin solicitudes, el pie de Inicio e Incidencias: ya no se pintan el teléfono ni el horario del tenant. Sin correo de soporte el bloque no aparece, aunque el tenant tenga teléfono u horario. `support.phone` y `support.schedule` siguen en el contrato de configuración. Se quitan las claves i18n que dejan de usarse. Cambio sin clave de Jira.
 
 ## [0.5.0] - 2026-11-27
 

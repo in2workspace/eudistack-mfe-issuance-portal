@@ -13,9 +13,7 @@
         <div class="w-full rounded-lg border bg-gray-50 p-4 text-left text-sm text-gray-700" data-testid="error-support">
           <p class="mb-2 font-semibold">{{ 'error.support.title' | translate }}</p>
           <ul class="space-y-1">
-            @if (support.email) {
-              <li>{{ 'error.support.email' | translate: { email: support.email } }}</li>
-            }
+            <li>{{ 'error.support.email' | translate: { email: support.email } }}</li>
           </ul>
         </div>
       }

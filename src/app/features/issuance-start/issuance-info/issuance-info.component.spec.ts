@@ -120,12 +120,13 @@ describe('IssuanceInfoComponent', () => {
     ]);
   });
 
-  it('AC-01: the support email, phone and schedule come from the tenant configuration', () => {
+  it('AC-01: the support email comes from the tenant configuration, without its phone or schedule', () => {
     const compiled = render(FULL_CONFIG);
     const footer = compiled.querySelector('[data-testid="footer-support"]');
     const helpEmail = compiled.querySelector<HTMLAnchorElement>('[data-testid="help-email"]');
 
-    expect(footer?.querySelectorAll('li')).toHaveLength(3);
+    expect(footer?.querySelectorAll('li')).toHaveLength(1);
+    expect(footer?.textContent).toContain('issuanceInfo.footer.supportEmail');
     expect(helpEmail?.textContent?.trim()).toBe('soporte@tenant.example');
     expect(helpEmail?.getAttribute('href')).toBe('mailto:soporte@tenant.example');
   });
@@ -148,7 +149,7 @@ describe('IssuanceInfoComponent', () => {
     expect(compiled.querySelectorAll('a[href="#"]')).toHaveLength(0);
   });
 
-  it('EC-01: a missing legal link or support detail is not shown', () => {
+  it('EC-01: a missing legal link is not shown, nor the support block without a support email', () => {
     const compiled = render({
       ...FULL_CONFIG,
       support: { phone: '911 000 000' },
@@ -156,7 +157,7 @@ describe('IssuanceInfoComponent', () => {
     });
 
     expect(compiled.querySelectorAll('[data-testid="footer-legal"] a')).toHaveLength(1);
-    expect(compiled.querySelectorAll('[data-testid="footer-support"] li')).toHaveLength(1);
+    expect(compiled.querySelector('[data-testid="footer-support"]')).toBeNull();
     expect(compiled.querySelector('[data-testid="help-email"]')).toBeNull();
     expect(compiled.querySelector('[data-testid="help-incident"]')).not.toBeNull();
   });

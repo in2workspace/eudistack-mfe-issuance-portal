@@ -78,13 +78,12 @@ export class ErrorComponent {
     return reason !== null && RETRY_REASONS.includes(reason);
   });
 
-  /** Solo el correo: sin él no hay nada que pintar en el recuadro, aunque el tenant tenga teléfono u horario. */
   protected readonly support = computed(() => {
     if (this.reason() !== 'not-entitled') {
       return null;
     }
     const support = this.portalConfig.config()?.support;
-    return hasSupportDetails(support) && support.email ? support : null;
+    return hasSupportDetails(support) ? support : null;
   });
 
   /**
