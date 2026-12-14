@@ -219,8 +219,8 @@ describe('UserDataComponent', () => {
 
       click('Mis datos no son correctos');
 
-      expect(element().querySelector('h1')?.textContent).toBe('Tus datos se corrigen en su origen');
-      expect(element().textContent).toContain('Tu solicitud sigue abierta');
+      expect(element().querySelector('h1')?.textContent).toBe('Tus datos se corrigen en el registro');
+      expect(element().textContent).toContain('vuelve aquí para obtener tu acreditación');
       expect(element().querySelector('dl')).toBeNull();
       expect(button('Volver a mis solicitudes')).toBeDefined();
       expect(button('Salir')).toBeDefined();
@@ -272,14 +272,14 @@ describe('UserDataComponent', () => {
 
       click('Mis datos no son correctos');
 
-      expect(element().textContent).toContain('No se ha podido anotar. Inténtalo de nuevo.');
+      expect(element().textContent).toContain('No hemos podido anotarlo. Inténtalo de nuevo.');
       expect(element().querySelector('dl')).not.toBeNull();
       expect(navigate).not.toHaveBeenCalled();
 
       click('Volver a intentarlo');
 
       expect(disputeRequestData).toHaveBeenCalledTimes(2);
-      expect(element().querySelector('h1')?.textContent).toBe('Tus datos se corrigen en su origen');
+      expect(element().querySelector('h1')?.textContent).toBe('Tus datos se corrigen en el registro');
     });
 
     it.each([

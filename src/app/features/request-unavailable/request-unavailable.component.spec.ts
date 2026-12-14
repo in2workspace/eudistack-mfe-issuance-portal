@@ -57,7 +57,7 @@ describe('RequestUnavailableComponent', () => {
     expect(element.querySelector('h1')?.textContent).toBe('Tus datos no coinciden');
     const fields = Array.from(element.querySelectorAll('li')).map((li) => li.textContent?.trim());
     expect(fields).toEqual(['Apellidos', 'Nombre']);
-    expect(element.textContent).toContain('Pide a tu organización que actualice tus datos y vuelve a entrar.');
+    expect(element.textContent).toContain('Pide que corrijan tus datos y vuelve a entrar.');
   });
 
   it('AC-04: with no mismatched_fields from the source, shows no list of data', () => {
@@ -71,7 +71,7 @@ describe('RequestUnavailableComponent', () => {
     const element = show({ id: 'r1', status: 'identifier_mismatch', renewal: false });
 
     expect(element.querySelector('h1')?.textContent).toBe('Esta solicitud no está a tu nombre');
-    expect(element.textContent).toContain('Pide a quien la solicitó que la revise');
+    expect(element.textContent).toContain('Pide a quien la pidió que la revise');
     expect(element.querySelector('ul')).toBeNull();
   });
 
@@ -86,10 +86,10 @@ describe('RequestUnavailableComponent', () => {
     expect(rows).toHaveLength(3);
     expect(rows[0]).toContain('Colegio de Madrid');
     expect(rows[0]).toContain('N.º 28/1');
-    expect(rows[0]).toContain('Pide que los actualicen.');
+    expect(rows[0]).toContain('Pide que los corrijan.');
     expect(rows[1]).toContain('N.º 45/2');
-    expect(rows[1]).toContain('Pide a quien la solicitó que la revise.');
-    expect(rows[2]).toContain('Pide que los corrijan en su origen.');
+    expect(rows[1]).toContain('Pide a quien la pidió que la revise.');
+    expect(rows[2]).toContain('Pide que los corrijan en el registro.');
     expect(element.querySelector('h1')?.textContent).toBe('Tus datos no coinciden');
     expect(element.textContent).not.toMatch(/r[1-3]/);
   });

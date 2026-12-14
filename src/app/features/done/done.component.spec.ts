@@ -99,8 +99,8 @@ describe('DoneComponent', () => {
     beforeEach(() => create([...SAVED, PROBLEM, { id: 'r4', status: 'available' }]));
 
     it('shows how many attestations are saved and which', () => {
-      expect(element().querySelector('h1')?.textContent).toBe('Ya tienes tu atestación en tu cartera');
-      expect(element().textContent).toContain('Has guardado 2 atestaciones en tu cartera');
+      expect(element().querySelector('h1')?.textContent).toBe('Ya tienes tu acreditación en tu cartera');
+      expect(element().textContent).toContain('Has guardado 2 acreditaciones en tu cartera');
       expect(items('saved')).toEqual(['Colegio de Madrid · N.º 28/123456', 'Colegio de Toledo · N.º 45/654321']);
     });
 
@@ -109,7 +109,7 @@ describe('DoneComponent', () => {
 
       expect(problems).toHaveLength(1);
       expect(problems[0]).toContain('Colegio de Segovia · N.º 40/222222');
-      expect(problems[0]).toContain('Tus datos de origen no coinciden con tu certificado. Pide que los actualicen.');
+      expect(problems[0]).toContain('Los datos del registro no coinciden con los de tu certificado. Pide que los corrijan.');
     });
 
     it('says how many are left and offers Volver a mis solicitudes, which goes to Solicitudes', () => {
@@ -124,7 +124,7 @@ describe('DoneComponent', () => {
   it('says how many are left in the plural', () => {
     create([SAVED[0], { id: 'r4', status: 'available' }, { id: 'r5', status: 'in_offer' }]);
 
-    expect(element().textContent).toContain('Has guardado 1 atestación en tu cartera');
+    expect(element().textContent).toContain('Has guardado 1 acreditación en tu cartera');
     expect(element().querySelector('[data-testid="pending"]')?.textContent).toContain('Te quedan 2 solicitudes');
   });
 
@@ -139,7 +139,7 @@ describe('DoneComponent', () => {
   it('with nothing saved says so', () => {
     create([PROBLEM, { id: 'r4', status: 'available' }]);
 
-    expect(element().querySelector('h1')?.textContent).toBe('No has guardado ninguna atestación');
+    expect(element().querySelector('h1')?.textContent).toBe('No has guardado ninguna acreditación');
     expect(element().querySelector('[data-testid="saved"]')).toBeNull();
   });
 

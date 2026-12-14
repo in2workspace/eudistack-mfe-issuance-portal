@@ -325,11 +325,11 @@ describe('ErrorComponent', () => {
     it.each<[ErrorReason, string, string]>([
       ['config-unavailable', 'Ahora no se puede continuar', 'Volver a intentarlo'],
       ['identification-failed', 'No se ha completado la identificación', 'Volver a intentarlo'],
-      ['not-entitled', 'No constas con derecho a esta atestación', 'Volver al inicio'],
+      ['not-entitled', 'No podemos darte esta acreditación', 'Volver al inicio'],
       ['source-unavailable', 'Ahora no podemos comprobar tus datos', 'Volver a intentarlo'],
-      ['issuance-failed', 'No hemos podido generar tu atestación', 'Volver a intentarlo'],
-      ['onboarding-unavailable', 'No hemos podido preparar tu alta en la cartera', 'Generar un código nuevo'],
-      ['request-saved', 'Esta atestación ya está en tu cartera', 'Seguir con mis solicitudes'],
+      ['issuance-failed', 'No hemos podido crear tu acreditación', 'Volver a intentarlo'],
+      ['onboarding-unavailable', 'No hemos podido preparar tu cartera', 'Pedir un código QR nuevo'],
+      ['request-saved', 'Esta acreditación ya está en tu cartera', 'Seguir con mis solicitudes'],
       ['session-expired', 'Tu sesión ha caducado', 'Empezar de nuevo'],
     ])('AC-03: %s shows the title «%s» and the action «%s»', (reason, title, action) => {
       useLanguage('es');
@@ -343,7 +343,7 @@ describe('ErrorComponent', () => {
     it('AC-06: onboarding-unavailable says no attestation has been issued', () => {
       useLanguage('es');
 
-      expect(textOf(show('onboarding-unavailable'), 'p')).toContain('No se ha emitido ninguna atestación');
+      expect(textOf(show('onboarding-unavailable'), 'p')).toContain('Tu acreditación aún no está creada');
     });
 
     it('AC-08: request-saved says there is nothing else to do with that request', () => {

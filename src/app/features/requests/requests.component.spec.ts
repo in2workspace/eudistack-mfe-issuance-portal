@@ -106,7 +106,7 @@ describe('RequestsComponent', () => {
     const root = fixture.nativeElement as HTMLElement;
 
     expect(root.querySelector('h1')?.textContent?.trim()).toBe('Tienes 2 solicitudes');
-    expect(root.querySelector('h1 + p')?.textContent?.trim()).toBe('Obtén una atestación por cada una.');
+    expect(root.querySelector('h1 + p')?.textContent?.trim()).toBe('Obtén una acreditación por cada una.');
   });
 
   it('asks GET /journey every time it is entered, to show the current status of each request', () => {
@@ -147,7 +147,7 @@ describe('RequestsComponent', () => {
     it('shows nothing about a request with nothing to recognise it by, but its status', () => {
       create();
 
-      expect(rows()[5].textContent).toContain('Has dicho que tus datos no son correctos. Pide que los corrijan en su origen.');
+      expect(rows()[5].textContent).toContain('Has dicho que tus datos no son correctos. Pide que los corrijan en el registro.');
     });
 
     it('never shows the opaque id of the request', () => {
@@ -160,8 +160,8 @@ describe('RequestsComponent', () => {
       [0, 'Guardada en tu cartera'],
       [1, 'Pendiente'],
       [2, 'Renovación'],
-      [3, 'No está a tu nombre. Pide a quien la solicitó que la revise.'],
-      [4, 'Tus datos de origen no coinciden con tu certificado. Pide que los actualicen.'],
+      [3, 'No está a tu nombre. Pide a quien la pidió que la revise.'],
+      [4, 'Los datos del registro no coinciden con los de tu certificado. Pide que los corrijan.'],
       [5, 'Has dicho que tus datos no son correctos'],
       [6, 'Pendiente de guardar en tu cartera'],
     ])('AC-01: row %s says its status in words: %s', (index, expected) => {

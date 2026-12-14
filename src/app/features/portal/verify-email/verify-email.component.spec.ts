@@ -185,8 +185,8 @@ describe('VerifyEmailComponent', () => {
     it('shows the email the code was sent to, the 6 boxes and Reenviar with the countdown the service gives', () => {
       create(verification({ resend_available_at: new Date(Date.now() + 125_000).toISOString() }));
 
-      expect(element().querySelector('h1')?.textContent).toBe('Verifica tu correo');
-      expect(element().textContent).toContain('Te hemos enviado un código de 6 dígitos a');
+      expect(element().querySelector('h1')?.textContent).toBe('Revisa tu correo');
+      expect(element().textContent).toContain('Te hemos enviado un código de 6 cifras a');
       expect(element().textContent).toContain('maria@example.org');
       expect(boxes()).toHaveLength(6);
       expect(button('Reenviar en 02:05')?.disabled).toBe(true);
@@ -489,7 +489,7 @@ describe('VerifyEmailComponent', () => {
 
       click('Reenviar');
 
-      expect(message()).toBe('Ahora no se pueden enviar más códigos. Inténtalo de nuevo en 02:00.');
+      expect(message()).toBe('Ahora no podemos enviarte más códigos. Inténtalo de nuevo en 02:00.');
       expect(button('Reenviar en 02:00')?.disabled).toBe(true);
 
       jest.advanceTimersByTime(121_000);
@@ -505,7 +505,7 @@ describe('VerifyEmailComponent', () => {
 
       click('Reenviar');
 
-      expect(message()).toBe('Ahora no se pueden enviar más códigos. Inténtalo de nuevo más tarde.');
+      expect(message()).toBe('Ahora no podemos enviarte más códigos. Inténtalo de nuevo más tarde.');
       expect(button('Reenviar')?.disabled).toBe(false);
     });
 
@@ -518,7 +518,7 @@ describe('VerifyEmailComponent', () => {
 
       click('Reenviar');
 
-      expect(message()).toBe('Ahora no se puede enviar el código. Inténtalo de nuevo.');
+      expect(message()).toBe('Ahora no podemos enviar el código. Inténtalo de nuevo.');
       expect(boxes()).toHaveLength(6);
       expect(button('Reenviar')?.disabled).toBe(false);
     });
@@ -543,7 +543,7 @@ describe('VerifyEmailComponent', () => {
 
       click('Reenviar');
 
-      expect(message()).toBe('No se pueden enviar más códigos. Vuelve al inicio para empezar de nuevo.');
+      expect(message()).toBe('Ya no podemos enviarte más códigos. Vuelve al inicio y empieza otra vez.');
       expect(boxes()).toHaveLength(0);
       expect(button('Salir')).toBeDefined();
       expect(button('Cambiar el correo')).toBeUndefined();
@@ -554,7 +554,7 @@ describe('VerifyEmailComponent', () => {
     it('no sends left and a code that no longer works shows the same state on entering', () => {
       create(verification({ sends_left: 0, code_expires_at: new Date(Date.now() - 1000).toISOString() }));
 
-      expect(message()).toContain('No se pueden enviar más códigos');
+      expect(message()).toContain('Ya no podemos enviarte más códigos');
       expect(boxes()).toHaveLength(0);
       expect(button('Salir')).toBeDefined();
     });
@@ -578,7 +578,7 @@ describe('VerifyEmailComponent', () => {
 
       paste(CODE);
 
-      expect(message()).toContain('No se pueden enviar más códigos');
+      expect(message()).toContain('Ya no podemos enviarte más códigos');
       expect(button('Salir')).toBeDefined();
     });
 
@@ -790,7 +790,7 @@ describe('VerifyEmailComponent', () => {
       click('Enviarme un código');
 
       expect(boxes()).toHaveLength(0);
-      expect(element().textContent).toContain('Ahora no se puede enviar el código.');
+      expect(element().textContent).toContain('Ahora no podemos enviar el código.');
       expect(button('Enviarme un código')!.disabled).toBe(false);
 
       click('Enviarme un código');
@@ -805,7 +805,7 @@ describe('VerifyEmailComponent', () => {
 
       click('Enviarme un código');
 
-      expect(element().textContent).toContain('Ahora no se puede enviar el código.');
+      expect(element().textContent).toContain('Ahora no podemos enviar el código.');
     });
 
     it('AC-05: too_many_requests shows the countdown of Retry-After and blocks the button until it ends', () => {
@@ -815,13 +815,13 @@ describe('VerifyEmailComponent', () => {
 
       click('Enviarme un código');
 
-      expect(element().textContent).toContain('Ahora no se pueden enviar más códigos. Inténtalo de nuevo en 01:30.');
+      expect(element().textContent).toContain('Ahora no podemos enviarte más códigos. Inténtalo de nuevo en 01:30.');
       expect(button('Enviarme un código')!.disabled).toBe(true);
 
       jest.advanceTimersByTime(91_000);
       fixture.detectChanges();
 
-      expect(element().textContent).not.toContain('Ahora no se pueden enviar más códigos');
+      expect(element().textContent).not.toContain('Ahora no podemos enviarte más códigos');
       expect(button('Enviarme un código')!.disabled).toBe(false);
     });
 
@@ -878,7 +878,7 @@ describe('VerifyEmailComponent', () => {
 
       click('Enviarme un código');
 
-      expect(element().textContent).toContain('No se pueden enviar más códigos en este recorrido.');
+      expect(element().textContent).toContain('Ya no podemos enviarte más códigos.');
       expect(button('Enviarme un código')!.disabled).toBe(true);
 
       click('Salir');
@@ -899,7 +899,7 @@ describe('VerifyEmailComponent', () => {
 
       click('Enviarme un código');
 
-      expect(element().textContent).not.toContain('Ahora no se puede enviar el código.');
+      expect(element().textContent).not.toContain('Ahora no podemos enviar el código.');
       expect(button('Enviarme un código')!.disabled).toBe(false);
     });
 
@@ -1149,7 +1149,7 @@ describe('VerifyEmailComponent', () => {
       click('Reenviar');
 
       expect(boxesEnabled()).toBe(true);
-      expect(message()).toBe('Ahora no se pueden enviar más códigos. Inténtalo de nuevo en 02:00.');
+      expect(message()).toBe('Ahora no podemos enviarte más códigos. Inténtalo de nuevo en 02:00.');
 
       checkEmailCode.mockReturnValue(problem('too_many_requests', 429, 30));
       paste(CODE);
@@ -1169,7 +1169,7 @@ describe('VerifyEmailComponent', () => {
       sendEmailCode.mockReturnValue(problem('too_many_requests', 429, 20));
 
       click('Reenviar');
-      expect(message()).toBe('Ahora no se pueden enviar más códigos. Inténtalo de nuevo en 00:20.');
+      expect(message()).toBe('Ahora no podemos enviarte más códigos. Inténtalo de nuevo en 00:20.');
 
       advance(21_000);
 
@@ -1199,7 +1199,7 @@ describe('VerifyEmailComponent', () => {
 
       click('Reenviar');
 
-      expect(message()).toBe('Ahora no se puede enviar el código. Inténtalo de nuevo.');
+      expect(message()).toBe('Ahora no podemos enviar el código. Inténtalo de nuevo.');
       expect(boxesDisabled()).toBe(true);
     });
 
