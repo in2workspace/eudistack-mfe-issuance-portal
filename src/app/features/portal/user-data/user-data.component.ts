@@ -127,9 +127,9 @@ export class UserDataComponent implements OnInit {
     void this.router.navigate(['/', REQUESTS_PATH]);
   }
 
-  /** «Salir» del aviso: termina el recorrido como Cancelar, sin pedir confirmación. */
+  /** «Salir» del aviso: termina el recorrido como Cancelar, con la misma confirmación (UX CGCOM, punto 2). */
   protected onExit(): void {
-    this.onConfirmCancel();
+    this.cancelOpen.set(true);
   }
 
   protected onCancel(): void {

@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed (hotfix/cgcom-ux-improvements, pending client approval)
+
+- **Leaving the portal (UX review CGCOM, point 2)**: every control that ends the journey asks first, with one notice: "¿Salir del portal?" / "Tu solicitud sigue disponible. Para continuar, tendrás que volver a identificarte con tu certificado." / "Seguir aquí" · "Sí, salir" (withdrawing the journey keeps the request). It covers the X of Correo and Datos, "Salir" (was "Volver al inicio") when no more codes can be sent, "Salir" of the data-dispute notice and "Salir" of Final when requests are still pending. The QR step gets the X with the same notice (`JourneyExitService`); it had no way out. Comprobación loses its back arrow, which went to Inicio leaving the session open. Ayuda asks before discarding what was written.
+
 ## [0.5.0] - 2026-11-27
 
 ### Changed

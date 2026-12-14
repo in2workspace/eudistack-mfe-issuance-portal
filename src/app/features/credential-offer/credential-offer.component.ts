@@ -10,6 +10,7 @@ import { REQUEST_ID_PARAM } from '../../core/journey/journey-paths';
 import { MobileLayout, OPEN_WALLET } from '../../core/layout/mobile-layout';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { StepIndicatorComponent } from '../../shared/components/step-indicator/step-indicator.component';
+import { JourneyExitService } from '../../core/journey/journey-exit.service';
 
 /**
  * Paso QR (wireframes, QR; design.md §3.3 y AD-5). Estados de
@@ -47,6 +48,22 @@ export class CredentialOfferComponent implements OnInit, OnDestroy {
   protected readonly qrFailed = signal(false);
   protected readonly withoutQr = computed(() => this.status() === 'ready-without-qr' || this.qrFailed());
   protected readonly personalComputerNoticeOpen = signal(false);
+  /** Salir from the QR step (UX CGCOM, punto 2): same confirmation as Cancelar in Correo and Datos. */
+  protected readonly journeyExit = inject(JourneyExitService);
+  protected readonly exitOpen = signal(false);
+
+  protected onExitRequested(): void {
+    this.exitOpen.set(true);
+  }
+
+  protected onKeepGoing(): void {
+    this.exitOpen.set(false);
+  }
+
+  protected onConfirmExit(): void {
+    this.exitOpen.set(false);
+    this.journeyExit.exit();
+  }
   protected readonly saving = signal(false);
   /** La declaración falló por red o por el servicio: se dice y se puede volver a pulsar. */
   protected readonly saveFailed = signal(false);

@@ -67,12 +67,12 @@ describe('EntitlementComponent', () => {
     outcome = TestBed.inject(EntitlementOutcomeStore);
   });
 
-  it('is the entitlement route, protected by the step guard, with a back button to Inicio', () => {
+  it('is the entitlement route, protected by the step guard, with no back arrow (UX CGCOM, punto 2)', () => {
     const screens = routes.find((r) => r.path === '' && r.children)?.children ?? [];
     const route = screens.find((r) => r.path === 'entitlement');
 
     expect(route?.canActivate).toEqual([journeyStepGuard]);
-    expect(route?.data).toEqual({ back: '' });
+    expect(route?.data?.['back']).toBeUndefined();
   });
 
   describe('greeting (AC-01, FR-19, AD-13)', () => {

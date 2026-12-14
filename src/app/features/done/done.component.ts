@@ -9,6 +9,7 @@ import { JourneyNavigator, isJourneyClosed, isPending } from '../../core/journey
 import { REQUESTS_PATH } from '../../core/journey/journey-paths';
 import { SESSION_ACTIONS } from '../../core/session/session-actions';
 import { statusTextOf } from '../requests/requests.component';
+import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 
 /**
  * Final (wireframes, Final; prd.md FR-17; design.md §3.5, punto 5): las
@@ -20,7 +21,7 @@ import { statusTextOf } from '../requests/requests.component';
  */
 @Component({
   selector: 'app-done',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, ConfirmDialogComponent],
   templateUrl: './done.component.html',
 })
 export class DoneComponent implements OnInit {
@@ -68,7 +69,23 @@ export class DoneComponent implements OnInit {
    * recorrido caduca en el servicio. Con un 410, el interceptor ya lleva a la
    * sesión caducada.
    */
+  /** With requests still pending, «Salir» asks first (UX CGCOM, punto 2); without them it leaves at once. */
+  protected readonly exitOpen = signal(false);
+
   protected onExit(): void {
+    if (this.pending() > 0) {
+      this.exitOpen.set(true);
+      return;
+    }
+    this.onConfirmExit();
+  }
+
+  protected onKeepGoing(): void {
+    this.exitOpen.set(false);
+  }
+
+  protected onConfirmExit(): void {
+    this.exitOpen.set(false);
     if (this.exiting()) {
       return;
     }

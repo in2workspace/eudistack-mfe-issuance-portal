@@ -96,3 +96,13 @@
     </div>
   </div>
 </div>
+
+<app-confirm-dialog
+  [open]="exitOpen()"
+  [title]="'userData.cancelDialog.title' | translate"
+  [description]="['userData.cancelDialog.description' | translate]"
+  [dismissLabel]="'userData.cancelDialog.keepGoing' | translate"
+  [confirmLabel]="'userData.cancelDialog.confirm' | translate"
+  (dismissed)="onKeepGoing()"
+  (confirmed)="onConfirmExit()"
+/>

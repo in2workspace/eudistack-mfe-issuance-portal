@@ -535,7 +535,7 @@ describe('VerifyEmailComponent', () => {
   });
 
   describe('no more codes (AC-05)', () => {
-    it('too_many_codes when resending says no more codes can be sent and offers Volver al inicio instead of the boxes', () => {
+    it('too_many_codes when resending says no more codes can be sent and offers Salir instead of the boxes', () => {
       create(verification({ resend_available_at: new Date(Date.now() - 1000).toISOString() }));
       sendEmailCode.mockReturnValue(problem('too_many_codes', 429));
 
@@ -543,7 +543,7 @@ describe('VerifyEmailComponent', () => {
 
       expect(message()).toBe('No se pueden enviar más códigos. Vuelve al inicio para empezar de nuevo.');
       expect(boxes()).toHaveLength(0);
-      expect(button('Volver al inicio')).toBeDefined();
+      expect(button('Salir')).toBeDefined();
       expect(button('Cambiar el correo')).toBeUndefined();
       expect(element().textContent).not.toContain('¿No te ha llegado?');
       expect(button('Cancelar')).toBeDefined();
@@ -554,20 +554,20 @@ describe('VerifyEmailComponent', () => {
 
       expect(message()).toContain('No se pueden enviar más códigos');
       expect(boxes()).toHaveLength(0);
-      expect(button('Volver al inicio')).toBeDefined();
+      expect(button('Salir')).toBeDefined();
     });
 
     it('no sends left but a code still valid keeps the boxes, and shows the state when the code expires', () => {
       jest.useFakeTimers();
       create(verification({ sends_left: 0, code_expires_at: new Date(Date.now() + 5000).toISOString() }));
       expect(boxes()).toHaveLength(6);
-      expect(button('Volver al inicio')).toBeUndefined();
+      expect(button('Salir')).toBeUndefined();
 
       jest.advanceTimersByTime(6000);
       fixture.detectChanges();
 
       expect(boxes()).toHaveLength(0);
-      expect(button('Volver al inicio')).toBeDefined();
+      expect(button('Salir')).toBeDefined();
     });
 
     it('the last code rejected with no sends left shows the state', () => {
@@ -577,15 +577,16 @@ describe('VerifyEmailComponent', () => {
       paste(CODE);
 
       expect(message()).toContain('No se pueden enviar más códigos');
-      expect(button('Volver al inicio')).toBeDefined();
+      expect(button('Salir')).toBeDefined();
     });
 
-    it('Volver al inicio withdraws the journey, discards the tokens, forgets what QR kept and goes to Inicio, without confirmation', () => {
+    it('Salir withdraws the journey, discards the tokens, forgets what QR kept and goes to Inicio, after confirming (UX CGCOM, punto 2)', () => {
       create(verification({ sends_left: 0, code_expires_at: new Date(Date.now() - 1000).toISOString() }));
       withdrawJourney.mockReturnValue(of({ state: 'withdrawn', step: 'entitlement_confirmed' }));
       store.requestConfirmation('r1');
 
-      click('Volver al inicio');
+      click('Salir');
+      click('Sí, salir');
 
       expect(element().querySelector('[role="dialog"]')).toBeNull();
       expect(withdrawJourney).toHaveBeenCalledTimes(1);
@@ -598,7 +599,8 @@ describe('VerifyEmailComponent', () => {
       create(verification({ sends_left: 0, code_expires_at: new Date(Date.now() - 1000).toISOString() }));
       withdrawJourney.mockReturnValue(problem(NETWORK_ERROR, 0));
 
-      click('Volver al inicio');
+      click('Salir');
+      click('Sí, salir');
 
       expect(discardTokens).toHaveBeenCalledTimes(1);
       expect(navigate).toHaveBeenCalledWith(['/']);
@@ -608,7 +610,8 @@ describe('VerifyEmailComponent', () => {
       create(verification({ sends_left: 0, code_expires_at: new Date(Date.now() - 1000).toISOString() }));
       withdrawJourney.mockReturnValue(problem('journey_closed', 410));
 
-      click('Volver al inicio');
+      click('Salir');
+      click('Sí, salir');
 
       expect(navigate).not.toHaveBeenCalled();
     });
@@ -617,9 +620,10 @@ describe('VerifyEmailComponent', () => {
       create(verification({ sends_left: 0, code_expires_at: new Date(Date.now() - 1000).toISOString() }));
       withdrawJourney.mockReturnValue(new Subject<Journey>());
 
-      button('Volver al inicio')!.click();
+      click('Salir');
+      click('Sí, salir');
       fixture.detectChanges();
-      button('Volver al inicio')!.click();
+      button('Salir')!.click();
 
       expect(withdrawJourney).toHaveBeenCalledTimes(1);
     });
@@ -863,7 +867,7 @@ describe('VerifyEmailComponent', () => {
       expect(boxes()).toHaveLength(6);
     });
 
-    it('AC-05: too_many_codes with a different email says no more codes and offers Volver al inicio, which withdraws without confirmation', () => {
+    it('AC-05: too_many_codes with a different email says no more codes and offers Salir, which withdraws after confirming', () => {
       create(verification({ email: 'verificado@example.org' }));
       click('Cambiar el correo');
       sendEmailCode.mockReturnValue(problem('too_many_codes', 429));
@@ -875,7 +879,8 @@ describe('VerifyEmailComponent', () => {
       expect(element().textContent).toContain('No se pueden enviar más códigos en este recorrido.');
       expect(button('Enviarme un código')!.disabled).toBe(true);
 
-      click('Volver al inicio');
+      click('Salir');
+      click('Sí, salir');
 
       expect(element().querySelector('[role="dialog"]')).toBeNull();
       expect(withdrawJourney).toHaveBeenCalledTimes(1);
@@ -902,7 +907,7 @@ describe('VerifyEmailComponent', () => {
       click('Cancelar');
       expect(withdrawJourney).not.toHaveBeenCalled();
 
-      click('Sí, cancelar');
+      click('Sí, salir');
 
       expect(withdrawJourney).toHaveBeenCalledTimes(1);
       expect(navigate).toHaveBeenCalledWith(['/']);
@@ -929,7 +934,7 @@ describe('VerifyEmailComponent', () => {
 
       click('Cancelar');
 
-      expect(element().querySelector('[role="dialog"]')?.textContent).toContain('¿Seguro que quieres cancelar?');
+      expect(element().querySelector('[role="dialog"]')?.textContent).toContain('¿Salir del portal?');
       expect(withdrawJourney).not.toHaveBeenCalled();
     });
 
@@ -937,19 +942,19 @@ describe('VerifyEmailComponent', () => {
       create();
       click('Cancelar');
 
-      click('Seguir');
+      click('Seguir aquí');
 
       expect(element().querySelector('[role="dialog"]')).toBeNull();
       expect(withdrawJourney).not.toHaveBeenCalled();
       expect(navigate).not.toHaveBeenCalled();
     });
 
-    it('«Sí, cancelar» withdraws the journey, discards the tokens and goes to Inicio', () => {
+    it('«Sí, salir» withdraws the journey, discards the tokens and goes to Inicio', () => {
       create();
       withdrawJourney.mockReturnValue(of({ state: 'withdrawn', step: 'entitlement_confirmed' }));
       click('Cancelar');
 
-      click('Sí, cancelar');
+      click('Sí, salir');
 
       expect(withdrawJourney).toHaveBeenCalledTimes(1);
       expect(discardTokens).toHaveBeenCalledTimes(1);

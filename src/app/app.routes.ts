@@ -52,7 +52,6 @@ export const routes: Routes = [
       {
         // Paso Comprobación (EUD-286): comprueba el derecho y pasa solo a Correo o a la pantalla que toque.
         path: ENTITLEMENT_PATH,
-        data: { back: '' },
         loadComponent: () =>
           import('./features/entitlement/entitlement.component').then((m) => m.EntitlementComponent),
         canActivate: [journeyStepGuard],

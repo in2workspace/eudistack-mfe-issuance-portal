@@ -234,15 +234,18 @@ describe('UserDataComponent', () => {
       expect(navigate).toHaveBeenCalledWith(['/', 'requests']);
     });
 
-    it('AC-06: Salir withdraws the journey, discards the tokens and goes to Inicio, without confirmation', () => {
+    it('AC-06 (UX CGCOM, punto 2): Salir asks first, then withdraws the journey, discards the tokens and goes to Inicio', () => {
       disputeRequestData.mockReturnValue(of(undefined));
       withdrawJourney.mockReturnValue(of({ state: 'withdrawn', step: 'email_verified' }));
       create();
       click('Mis datos no son correctos');
 
       click('Salir');
+      expect(element().querySelector('[role="dialog"]')?.textContent).toContain('¿Salir del portal?');
+      expect(withdrawJourney).not.toHaveBeenCalled();
 
-      expect(element().querySelector('[role="dialog"]')).toBeNull();
+      click('Sí, salir');
+
       expect(withdrawJourney).toHaveBeenCalledTimes(1);
       expect(discardTokens).toHaveBeenCalledTimes(1);
       expect(navigate).toHaveBeenCalledWith(['/']);
@@ -388,7 +391,7 @@ describe('UserDataComponent', () => {
 
       click('Cancelar');
 
-      expect(element().querySelector('[role="dialog"]')?.textContent).toContain('¿Seguro que quieres cancelar?');
+      expect(element().querySelector('[role="dialog"]')?.textContent).toContain('¿Salir del portal?');
       expect(withdrawJourney).not.toHaveBeenCalled();
     });
 
@@ -396,20 +399,20 @@ describe('UserDataComponent', () => {
       create();
       click('Cancelar');
 
-      click('Seguir');
+      click('Seguir aquí');
 
       expect(element().querySelector('[role="dialog"]')).toBeNull();
       expect(withdrawJourney).not.toHaveBeenCalled();
       expect(navigate).not.toHaveBeenCalled();
     });
 
-    it('«Sí, cancelar» withdraws the journey, discards the tokens, forgets the pending call and goes to Inicio', () => {
+    it('«Sí, salir» withdraws the journey, discards the tokens, forgets the pending call and goes to Inicio', () => {
       withdrawJourney.mockReturnValue(of({ state: 'withdrawn', step: 'entitlement_confirmed' }));
       store.requestConfirmation('r2');
       create();
       click('Cancelar');
 
-      click('Sí, cancelar');
+      click('Sí, salir');
 
       expect(withdrawJourney).toHaveBeenCalledTimes(1);
       expect(discardTokens).toHaveBeenCalledTimes(1);
@@ -422,7 +425,7 @@ describe('UserDataComponent', () => {
       create();
       click('Cancelar');
 
-      click('Sí, cancelar');
+      click('Sí, salir');
 
       expect(discardTokens).toHaveBeenCalledTimes(1);
       expect(navigate).toHaveBeenCalledWith(['/']);
@@ -434,7 +437,7 @@ describe('UserDataComponent', () => {
       create();
       click('Cancelar');
 
-      click('Sí, cancelar');
+      click('Sí, salir');
 
       expect(navigate).not.toHaveBeenCalled();
       expect(store.pending()).toBeNull();
@@ -444,7 +447,7 @@ describe('UserDataComponent', () => {
       withdrawJourney.mockReturnValue(new Subject<Journey>());
       create();
       click('Cancelar');
-      click('Sí, cancelar');
+      click('Sí, salir');
 
       click('Cancelar');
 

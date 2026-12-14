@@ -10,6 +10,7 @@ import { CredentialOfferComponent } from './credential-offer.component';
 import { CredentialOfferService, MAX_QR_PAYLOAD_CHARS } from './credential-offer.service';
 import { OfferFlowService } from './offer-flow.service';
 import { MobileLayout, OPEN_WALLET } from '../../core/layout/mobile-layout';
+import { JourneyExitService } from '../../core/journey/journey-exit.service';
 
 expect.extend(toHaveNoViolations);
 
@@ -57,6 +58,7 @@ describe('CredentialOfferComponent', () => {
         provideRouter([]),
         { provide: MobileLayout, useValue: { mobile } },
         { provide: OPEN_WALLET, useValue: openWallet },
+        { provide: JourneyExitService, useValue: { exiting: signal(false), exit: jest.fn() } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ requestId: 'r2' }) } } },
       ],
     });
@@ -434,7 +436,9 @@ describe('CredentialOfferComponent', () => {
 
     const element = await render();
 
-    expect(element.querySelector('a[aria-label], button[aria-label]')).toBeNull();
+    // Icon-only controls (the X of the step) need their aria-label; a control with visible text must not hide it.
+    const labelled = Array.from(element.querySelectorAll('a[aria-label], button[aria-label]'));
+    expect(labelled.filter((el) => el.textContent?.trim())).toEqual([]);
   });
 
   it.each(['es', 'en'])('NFR-2: has every QR text in %s', (lang) => {

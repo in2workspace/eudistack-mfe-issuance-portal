@@ -7,6 +7,7 @@ import { PortalConfigService } from '../../../core/config/portal-config.service'
 import { hasSupportDetails } from '../../../core/config/support-details';
 import { INCIDENT_SENT_PATH } from './incident-sent.route';
 import { IncidentSentStore } from './incident-sent.store';
+import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 
 /** Tipos de incidencia del contrato, en el orden del formulario. */
 const INCIDENT_TYPES: readonly Incident.TypeEnum[] = ['technical', 'access', 'credentials', 'other'];
@@ -24,7 +25,7 @@ function requiredText(control: AbstractControl<string>): ValidationErrors | null
  */
 @Component({
   selector: 'app-incidents',
-  imports: [ReactiveFormsModule, TranslateModule],
+  imports: [ReactiveFormsModule, TranslateModule, ConfirmDialogComponent],
   templateUrl: './incidents.component.html',
 })
 export class IncidentsComponent {
@@ -58,7 +59,23 @@ export class IncidentsComponent {
 
   protected readonly hasSupport = computed(() => hasSupportDetails(this.support()));
 
+  /** Asks before discarding what the holder wrote (UX CGCOM, punto 2); an empty form leaves at once. */
+  protected readonly discardOpen = signal(false);
+
   onCancel(): Promise<boolean> {
+    if (this.form.dirty) {
+      this.discardOpen.set(true);
+      return Promise.resolve(false);
+    }
+    return this.router.navigate(['/']);
+  }
+
+  protected onKeepWriting(): void {
+    this.discardOpen.set(false);
+  }
+
+  protected onConfirmDiscard(): Promise<boolean> {
+    this.discardOpen.set(false);
     return this.router.navigate(['/']);
   }
 
