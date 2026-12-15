@@ -220,7 +220,7 @@
   "issuanceInfo.handy.title": "Have at hand",
   "issuanceInfo.handy.certificate": "Your digital certificate on this computer, or your DNIe with its card reader",
   "issuanceInfo.handy.device": "The phone or computer where you want to save your credential",
-  "issuanceInfo.duration": "It takes about 7 minutes",
+  "issuanceInfo.duration": "It takes about 5 minutes",
   "credentialOffer.saveFailed": "We could not record it. Try again.",
   "stepIndicator.label": "Step {{step}} of {{total}}",
   "stepIndicator.back": "Back",

@@ -220,7 +220,7 @@
   "issuanceInfo.handy.title": "Ten a mano",
   "issuanceInfo.handy.certificate": "Tu certificado digital en este ordenador, o tu DNIe con su lector",
   "issuanceInfo.handy.device": "El móvil u ordenador donde quieres guardar tu acreditación",
-  "issuanceInfo.duration": "Tardarás unos 7 minutos",
+  "issuanceInfo.duration": "Tardarás unos 5 minutos",
   "credentialOffer.saveFailed": "No hemos podido anotarlo. Inténtalo de nuevo.",
   "stepIndicator.label": "Paso {{step}} de {{total}}",
   "stepIndicator.back": "Volver",
