@@ -159,11 +159,20 @@ jobs:
         run: |
           set -euo pipefail
 
+          # Files with a hash in their name: kept for a year. The product texts are not among them (EUD-408).
           aws s3 sync dist/out/browser/ "s3://${S3_BUCKET}/${SPA_PREFIX}/" \
             --delete \
             --exclude "index.html" \
             --exclude "assets/env.js" \
+            --exclude "assets/i18n/*" \
             --cache-control "public, max-age=31536000, immutable"
+
+          # Product texts, at assets/i18n/<version>/ (EUD-408): revalidated on every load. --delete also
+          # removes the previous versions and the old assets/i18n/{lang}.json, which were kept for a year.
+          aws s3 sync dist/out/browser/assets/i18n/ "s3://${S3_BUCKET}/${SPA_PREFIX}/assets/i18n/" \
+            --delete \
+            --cache-control "no-cache" \
+            --content-type "application/json"
 
           aws s3 cp dist/out/browser/index.html "s3://${S3_BUCKET}/${SPA_PREFIX}/index.html" \
             --cache-control "no-store" \
@@ -242,11 +251,20 @@ jobs:
         run: |
           set -euo pipefail
 
+          # Files with a hash in their name: kept for a year. The product texts are not among them (EUD-408).
           aws s3 sync dist/out/browser/ "s3://${S3_BUCKET}/${SPA_PREFIX}/" \
             --delete \
             --exclude "index.html" \
             --exclude "assets/env.js" \
+            --exclude "assets/i18n/*" \
             --cache-control "public, max-age=31536000, immutable"
+
+          # Product texts, at assets/i18n/<version>/ (EUD-408): revalidated on every load. --delete also
+          # removes the previous versions and the old assets/i18n/{lang}.json, which were kept for a year.
+          aws s3 sync dist/out/browser/assets/i18n/ "s3://${S3_BUCKET}/${SPA_PREFIX}/assets/i18n/" \
+            --delete \
+            --cache-control "no-cache" \
+            --content-type "application/json"
 
           aws s3 cp dist/out/browser/index.html "s3://${S3_BUCKET}/${SPA_PREFIX}/index.html" \
             --cache-control "no-store" \
@@ -324,11 +342,20 @@ jobs:
         run: |
           set -euo pipefail
 
+          # Files with a hash in their name: kept for a year. The product texts are not among them (EUD-408).
           aws s3 sync dist/out/browser/ "s3://${S3_BUCKET}/${SPA_PREFIX}/" \
             --delete \
             --exclude "index.html" \
             --exclude "assets/env.js" \
+            --exclude "assets/i18n/*" \
             --cache-control "public, max-age=31536000, immutable"
+
+          # Product texts, at assets/i18n/<version>/ (EUD-408): revalidated on every load. --delete also
+          # removes the previous versions and the old assets/i18n/{lang}.json, which were kept for a year.
+          aws s3 sync dist/out/browser/assets/i18n/ "s3://${S3_BUCKET}/${SPA_PREFIX}/assets/i18n/" \
+            --delete \
+            --cache-control "no-cache" \
+            --content-type "application/json"
 
           aws s3 cp dist/out/browser/index.html "s3://${S3_BUCKET}/${SPA_PREFIX}/index.html" \
             --cache-control "no-store" \
