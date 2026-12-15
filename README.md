@@ -61,6 +61,10 @@ With the issuance portal service running in the local stack (its nginx route sen
 
 The brand and the languages do not come from the API: the portal reads them from `/assets/tenants/{tenant}/theme.json`, served by nginx from `eudistack-platform-assets`.
 
+## Product texts
+
+The product texts are `src/assets/i18n/{lang}.json`. Before every build, test run and `npm start`, `npm run i18n:generate` copies them to `build/i18n/<version>/` and writes `<version>` to `src/app/core/i18n/generated/i18n-version.ts`; neither is committed. `<version>` is a hash of the files, so the portal asks for `assets/i18n/<version>/{lang}.json` and a deployment with other texts has another address: browsers never mix the new code with the texts of an earlier deployment (EUD-408). The deployment uploads `assets/i18n/` with `Cache-Control: no-cache` and the rest of the files, which have a hash in their name, with `public, max-age=31536000, immutable`.
+
 ## Running unit tests
 
 To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:

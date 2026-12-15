@@ -33,7 +33,13 @@
               {
                 "glob": "**/*",
                 "input": "src/assets",
-                "output": "assets"
+                "output": "assets",
+                "ignore": ["i18n/**"]
+              },
+              {
+                "glob": "**/*",
+                "input": "build/i18n",
+                "output": "assets/i18n"
               }
             ],
             "styles": [

@@ -23,5 +23,6 @@ module.exports = {
     '!<rootDir>/test/',
     '!src/app/**/*.module.ts',
     '!src/app/core/api/generated/**',
+    '!src/app/core/i18n/generated/**',
   ],
 };
