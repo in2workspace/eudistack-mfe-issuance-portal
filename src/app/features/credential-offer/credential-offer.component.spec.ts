@@ -181,7 +181,7 @@ describe('CredentialOfferComponent', () => {
       expect(cards[0].textContent).toContain('Escanearás un código QR con la cámara.');
       expect(cards[1].textContent).toContain('Solo si entras en este ordenador con tu propio usuario.');
       expect(cards[0].className).toBe(cards[1].className);
-      expect(element.textContent).toContain('La llave de acceso que crees allí protegerá tu DoctorID.');
+      expect(element.textContent).not.toContain('La llave de acceso');
       expect(element.querySelector('img[width="280"]')).toBeNull();
       expect(element.querySelector('[data-testid="save-steps"]')).toBeNull();
       expect(buttonWith(element, 'Ya lo he guardado')).toBeUndefined();
