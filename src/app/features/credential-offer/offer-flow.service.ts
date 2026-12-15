@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, firstValueFrom } from 'rxjs';
 import {
@@ -43,6 +43,11 @@ const ISSUANCE_FAILURES: Readonly<Record<string, ErrorReason>> = {
   [ONBOARDING_UNAVAILABLE]: 'onboarding-unavailable',
 };
 
+/** Seconds before the address expires at which the portal renews it by itself, if nobody opened it. */
+export const AUTO_RENEWAL_LEAD_SECONDS = 15;
+/** Automatic renewals in a row before the portal stops: about 30 minutes, so an abandoned tab does not renew for ever. */
+export const MAX_AUTO_RENEWALS = 6;
+
 /** Qué pasó al declarar guardada una solicitud: siguió, lo resolvió el interceptor de EUD-287, o falló y se puede repetir. */
 export type SaveResult = 'saved' | 'handled' | 'failed';
 
@@ -71,6 +76,23 @@ export class OfferFlowService {
   /** Nombre de la atestación de la solicitud, para el título del QR; `null` mientras no se sabe. */
   readonly typeName = this._typeName.asReadonly();
 
+  private readonly _opened = signal(false);
+  /**
+   * The holder opened the address, in the phone or in this computer (the service says it). It stays true until a
+   * new offer is presented: the address is single use, and what was opened cannot be renewed blindly.
+   */
+  readonly opened = this._opened.asReadonly();
+  /** The offer has an onboarding address, which is the only kind the portal can renew by itself. */
+  private readonly renewable = signal(false);
+  private readonly autoRenewals = signal(0);
+  /** The line «Este código se renueva solo.» is true: renewable, nobody opened it and renewals are left. */
+  readonly autoRenews = computed(
+    () => this.renewable() && !this._opened() && this.autoRenewals() < MAX_AUTO_RENEWALS,
+  );
+  private autoRenewing = false;
+  /** The address the portal already tried to renew: one attempt per address, so a refusal is not repeated. */
+  private autoTriedFor: string | null = null;
+
   constructor() {
     inject(DestroyRef).onDestroy(() => (this.destroyed = true));
   }
@@ -78,6 +100,7 @@ export class OfferFlowService {
   /** QR (generando) de la solicitud al entrar: hace la llamada pendiente o retoma lo que dice el servicio. */
   async enter(requestId: string): Promise<void> {
     this.presenter.startLoading();
+    this.resetAutoRenewal();
     const pending = this.store.pending();
     if (pending?.requestId === requestId) {
       this._typeName.set(pending.typeName ?? null);
@@ -116,6 +139,7 @@ export class OfferFlowService {
     }
     this.store.requestNewOffer(requestId, this._typeName());
     this.presenter.startLoading();
+    this.resetAutoRenewal();
     return this.request('offers', requestId);
   }
 
@@ -129,7 +153,51 @@ export class OfferFlowService {
     }
     this.store.requestNewOffer(requestId, this._typeName());
     this.presenter.startLoading();
+    this.resetAutoRenewal();
     return this.request('offers', requestId);
+  }
+
+  /**
+   * The portal renews the QR by itself, shortly before it expires (contract: «only if unopened»). It asks with
+   * `only_if_unopened`, so the service withdraws the onboarding ticket first and asks for a new offer only when
+   * nobody opened it. The QR and its countdown change in place: no loading state. Any failure, a
+   * `offer_not_renewed` included, does nothing: the expired state and its button stay as the fallback. It stops
+   * after {@link MAX_AUTO_RENEWALS} in a row.
+   */
+  async autoRenew(requestId: string): Promise<void> {
+    const address = this.presenter.address();
+    const status = this.presenter.status();
+    if (
+      !address ||
+      (status !== 'ready' && status !== 'ready-without-qr') ||
+      !this.renewable() ||
+      this._opened() ||
+      this.autoRenewing ||
+      this.autoRenewals() >= MAX_AUTO_RENEWALS ||
+      this.autoTriedFor === address.url ||
+      this.destroyed
+    ) {
+      return;
+    }
+    this.autoTriedFor = address.url;
+    this.autoRenewing = true;
+    try {
+      const offer = await firstValueFrom(this.journeyApi.newOffer({ request_id: requestId, only_if_unopened: true }));
+      if (this.destroyed || !resolveOfferAddress(offer, this.config.config()?.wallet_url)) {
+        return;
+      }
+      this.autoRenewals.update((count) => count + 1);
+      this.present(offer);
+    } catch {
+      // Nothing to do: the QR keeps its countdown and, when it ends, the holder can ask for a new one.
+    } finally {
+      this.autoRenewing = false;
+    }
+  }
+
+  private resetAutoRenewal(): void {
+    this.autoRenewals.set(0);
+    this.autoTriedFor = null;
   }
 
   /**
@@ -167,7 +235,14 @@ export class OfferFlowService {
   async checkSaved(requestId: string): Promise<boolean> {
     try {
       const state = await firstValueFrom(this.journeyApi.checkRequestSaved(requestId));
-      if (!state.saved || this.destroyed) {
+      if (this.destroyed) {
+        return false;
+      }
+      if (state.opened) {
+        // Never goes back to false by itself: only a new offer clears it.
+        this._opened.set(true);
+      }
+      if (!state.saved) {
         return false;
       }
     } catch {
@@ -207,6 +282,8 @@ export class OfferFlowService {
   private present(offer: Offer): void {
     const address = resolveOfferAddress(offer, this.config.config()?.wallet_url);
     if (address) {
+      this._opened.set(false);
+      this.renewable.set(!!offer.onboarding_url);
       this.presenter.present(address);
     } else {
       void this.router.navigate(errorUrl('issuance-failed'));

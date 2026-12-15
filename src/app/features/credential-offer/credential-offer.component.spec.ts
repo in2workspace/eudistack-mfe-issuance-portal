@@ -39,7 +39,17 @@ const statusRegions = (root: HTMLElement): HTMLElement[] =>
 describe('CredentialOfferComponent', () => {
   let fixture: ComponentFixture<CredentialOfferComponent>;
   let service: CredentialOfferService;
-  let flow: { enter: jest.Mock; newCode: jest.Mock; declareSaved: jest.Mock; typeName: WritableSignal<string | null> };
+  let flow: {
+    enter: jest.Mock;
+    newCode: jest.Mock;
+    renew: jest.Mock;
+    checkSaved: jest.Mock;
+    declareSaved: jest.Mock;
+    autoRenew: jest.Mock;
+    typeName: WritableSignal<string | null>;
+    opened: WritableSignal<boolean>;
+    autoRenews: WritableSignal<boolean>;
+  };
   let mobile: WritableSignal<boolean>;
   let openWallet: jest.Mock;
 
@@ -51,7 +61,10 @@ describe('CredentialOfferComponent', () => {
       renew: jest.fn().mockResolvedValue(undefined),
       checkSaved: jest.fn().mockResolvedValue(false),
       declareSaved: jest.fn().mockResolvedValue('saved'),
+      autoRenew: jest.fn().mockResolvedValue(undefined),
       typeName: signal<string | null>(null),
+      opened: signal(false),
+      autoRenews: signal(false),
     };
     mobile = signal(false);
     openWallet = jest.fn();
@@ -268,7 +281,14 @@ describe('CredentialOfferComponent', () => {
       expect(openWallet).toHaveBeenCalledTimes(1);
       expect(flow.renew).not.toHaveBeenCalled();
 
+      // The second time it asks first: a new address voids what is open in the other tab.
       card(element, 'En este ordenador')!.click();
+      fixture.detectChanges();
+      expect(dialog(element)).not.toBeNull();
+      expect(flow.renew).not.toHaveBeenCalled();
+      expect(open).not.toHaveBeenCalled();
+
+      click(element, 'Crear otro código');
       await Promise.resolve();
 
       expect(openWallet).toHaveBeenCalledTimes(1);
@@ -372,6 +392,284 @@ describe('CredentialOfferComponent', () => {
       expect(element.textContent).toContain('¿Tienes tu cartera en otro móvil u ordenador? Escanea este código QR:');
       expect(element.querySelector('[data-testid="where-choice"]')).toBeNull();
       expect(buttonWith(element, 'Elegir otro dispositivo')).toBeUndefined();
+    });
+  });
+
+  describe('the portal renews the QR by itself', () => {
+    /** The timers of the screen: the callback of each `setTimeout` is kept, to run it here. */
+    function captureTimeouts(): { calls: { fn: () => void; ms: number }[]; restore: () => void } {
+      const calls: { fn: () => void; ms: number }[] = [];
+      const real = globalThis.setTimeout;
+      const spy = jest.spyOn(globalThis, 'setTimeout').mockImplementation(((fn: () => void, ms?: number) => {
+        if (typeof ms === 'number' && ms >= 0 && ms < 24 * 3600 * 1000) {
+          calls.push({ fn, ms });
+          return 0 as unknown as ReturnType<typeof setTimeout>;
+        }
+        return real(fn, ms);
+      }) as typeof setTimeout);
+      return { calls, restore: () => spy.mockRestore() };
+    }
+
+    it('asks 15 seconds before the address expires, outside Angular\'s zone, and never before', async () => {
+      const timeouts = captureTimeouts();
+      try {
+        present(300);
+        await render();
+
+        expect(timeouts.calls).toHaveLength(1);
+        expect(timeouts.calls[0].ms).toBeGreaterThan(284_000);
+        expect(timeouts.calls[0].ms).toBeLessThanOrEqual(285_000);
+        expect(flow.autoRenew).not.toHaveBeenCalled();
+
+        timeouts.calls[0].fn();
+
+        expect(flow.autoRenew).toHaveBeenCalledWith('r2');
+      } finally {
+        timeouts.restore();
+      }
+    });
+
+    it('with less than 15 seconds left it asks at once; with an expired address it does not ask', async () => {
+      const timeouts = captureTimeouts();
+      try {
+        present(10);
+        await render();
+        expect(timeouts.calls.map((c) => c.ms)).toEqual([0]);
+
+        service.reset();
+        fixture.destroy();
+        timeouts.calls.length = 0;
+        present(-1);
+        await render();
+        expect(timeouts.calls).toHaveLength(0);
+      } finally {
+        timeouts.restore();
+      }
+    });
+
+    it('a new address from the flow schedules its own renewal and drops the old one', async () => {
+      const timeouts = captureTimeouts();
+      try {
+        present(300);
+        await render();
+        present(600);
+        fixture.detectChanges();
+
+        expect(timeouts.calls).toHaveLength(2);
+        expect(timeouts.calls[1].ms).toBeGreaterThan(584_000);
+      } finally {
+        timeouts.restore();
+      }
+    });
+
+    it('the line under the QR says it renews itself only when the flow says it does', async () => {
+      present(582);
+      const element = await render();
+      chooseMobile(element);
+      expect(element.querySelector('[data-testid="auto-renews"]')).toBeNull();
+
+      flow.autoRenews.set(true);
+      fixture.detectChanges();
+
+      expect(element.querySelector('[data-testid="auto-renews"]')?.textContent?.trim()).toBe('Este código se renueva solo.');
+      expect(element.querySelector('[role="timer"]')).not.toBeNull();
+    });
+  });
+
+  describe('the holder opened the address', () => {
+    beforeEach(() => sessionStorage.clear());
+    afterEach(() => sessionStorage.clear());
+
+    async function renderOpened(): Promise<HTMLElement> {
+      present(200);
+      const element = await render();
+      flow.opened.set(true);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      return element;
+    }
+
+    it('with the phone, replaces the choice of device by «Sigue en tu móvil» and moves the focus to its title', async () => {
+      const element = await renderOpened();
+
+      expect(element.querySelector('[data-testid="where-choice"]')).toBeNull();
+      expect(element.querySelector('img[width="280"]')).toBeNull();
+      expect(element.querySelector('[role="timer"]')).toBeNull();
+      const title = element.querySelector('h1')!;
+      expect(title.textContent?.trim()).toBe('Sigue en tu móvil');
+      expect(document.activeElement).toBe(title);
+      expect(element.querySelector('[data-testid="opened-description"]')?.textContent?.trim()).toBe(
+        'Has abierto el código. Termina allí y esta página avanzará sola.',
+      );
+      expect(statusRegions(element).map((r) => r.textContent).join()).toContain('Has abierto el código.');
+    });
+
+    it('replaces the QR too, after choosing «En mi móvil»', async () => {
+      present(200);
+      const element = await render();
+      chooseMobile(element);
+      expect(element.querySelector('img[width="280"]')).not.toBeNull();
+
+      flow.opened.set(true);
+      fixture.detectChanges();
+
+      expect(element.querySelector('img[width="280"]')).toBeNull();
+      expect(element.querySelector('h1')?.textContent?.trim()).toBe('Sigue en tu móvil');
+    });
+
+    it('opened with «En este ordenador», says «Sigue en tu cartera» and that it was opened in another tab', async () => {
+      present(200);
+      const element = await render();
+      card(element, 'En este ordenador')!.click();
+      expect(openWallet).toHaveBeenCalledTimes(1);
+
+      flow.opened.set(true);
+      fixture.detectChanges();
+
+      expect(element.querySelector('h1')?.textContent?.trim()).toBe('Sigue en tu cartera');
+      expect(element.querySelector('[data-testid="opened-description"]')?.textContent?.trim()).toBe(
+        'La hemos abierto en otra pestaña. Termina allí y esta página avanzará sola.',
+      );
+    });
+
+    it('on a phone it is always «Sigue en tu móvil», even though the address was opened in this tab', async () => {
+      mobile.set(true);
+      present(200);
+      const element = await render();
+      (element.querySelector('a[href]') as HTMLAnchorElement).addEventListener('click', (e) => e.preventDefault());
+      (element.querySelector('a[href]') as HTMLAnchorElement).click();
+
+      flow.opened.set(true);
+      fixture.detectChanges();
+
+      expect(element.querySelector('h1')?.textContent?.trim()).toBe('Sigue en tu móvil');
+      expect(element.querySelector('a[href]')).toBeNull();
+      expect(element.querySelector('img[width="280"]')).toBeNull();
+    });
+
+    it('keeps «Ya lo he guardado», which still declares it saved, and the automatic check goes on', async () => {
+      const element = await renderOpened();
+
+      expect(element.querySelector('[data-testid="auto-continue"]')).not.toBeNull();
+      click(element, 'Ya lo he guardado');
+
+      expect(flow.declareSaved).toHaveBeenCalledWith('r2');
+    });
+
+    it('keeps asking whether it is saved after the address expired, because the phone may still be saving it', async () => {
+      const ticks: (() => void)[] = [];
+      const every = jest.spyOn(globalThis, 'setInterval').mockImplementation(((fn: () => void, ms?: number) => {
+        if (ms === CredentialOfferComponent.SAVED_CHECK_INTERVAL_MS) {
+          ticks.push(fn);
+        }
+        return 0 as unknown as ReturnType<typeof setInterval>;
+      }) as typeof setInterval);
+      try {
+        present(-1);
+        const element = await render();
+        void element;
+        ticks.forEach((tick) => tick());
+        await Promise.resolve();
+        expect(flow.checkSaved).not.toHaveBeenCalled();
+
+        flow.opened.set(true);
+        fixture.detectChanges();
+        ticks.forEach((tick) => tick());
+        await Promise.resolve();
+
+        expect(flow.checkSaved).toHaveBeenCalledWith('r2');
+      } finally {
+        every.mockRestore();
+      }
+    });
+
+    it('«Algo ha fallado: empezar con otro código» asks first and does not renew until the holder confirms', async () => {
+      const element = await renderOpened();
+
+      click(element, 'Algo ha fallado: empezar con otro código');
+
+      const panel = dialog(element)!;
+      expect(panel.textContent).toContain('¿Empezar con otro código?');
+      expect(panel.textContent).toContain('Lo que tengas abierto en el móvil o en la otra pestaña dejará de funcionar.');
+      expect(Array.from(panel.querySelectorAll('button')).map((b) => b.textContent?.trim())).toEqual([
+        'Seguir esperando',
+        'Crear otro código',
+      ]);
+      expect(flow.renew).not.toHaveBeenCalled();
+      expect(flow.newCode).not.toHaveBeenCalled();
+    });
+
+    it('«Seguir esperando» closes the dialog and renews nothing', async () => {
+      const element = await renderOpened();
+      click(element, 'Algo ha fallado: empezar con otro código');
+
+      click(element, 'Seguir esperando');
+
+      expect(dialog(element)).toBeNull();
+      expect(flow.renew).not.toHaveBeenCalled();
+      expect(element.querySelector('h1')?.textContent?.trim()).toBe('Sigue en tu móvil');
+    });
+
+    it('«Escape» is «Seguir esperando»', async () => {
+      const element = await renderOpened();
+      click(element, 'Algo ha fallado: empezar con otro código');
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      fixture.detectChanges();
+
+      expect(dialog(element)).toBeNull();
+      expect(flow.renew).not.toHaveBeenCalled();
+    });
+
+    it('«Crear otro código» asks for the new offer as the holder, and the choice of device comes back on a computer', async () => {
+      const element = await renderOpened();
+      click(element, 'Algo ha fallado: empezar con otro código');
+
+      click(element, 'Crear otro código');
+
+      expect(flow.renew).toHaveBeenCalledTimes(1);
+      expect(flow.renew).toHaveBeenCalledWith('r2');
+      expect(dialog(element)).toBeNull();
+      // The flow clears «opened» when the new offer arrives.
+      flow.opened.set(false);
+      fixture.detectChanges();
+      expect(element.querySelector('[data-testid="where-choice"]')).not.toBeNull();
+      expect(document.activeElement).toBe(element.querySelector('h1'));
+    });
+
+    it('«En este ordenador» pressed again after it was opened goes through the same confirmation', async () => {
+      present(200);
+      const element = await render();
+      const tab = { opener: {}, location: { replace: jest.fn() }, close: jest.fn() };
+      const open = jest.spyOn(window, 'open').mockReturnValue(tab as unknown as Window);
+      try {
+        // The service says it was opened, but the cards are still there before the next view.
+        flow.opened.set(true);
+        card(element, 'En este ordenador')?.click();
+        fixture.detectChanges();
+        // With «opened» the view is the waiting one: ask for another code from there.
+        expect(card(element, 'En este ordenador')).toBeUndefined();
+        click(element, 'Algo ha fallado: empezar con otro código');
+        expect(open).not.toHaveBeenCalled();
+        click(element, 'Seguir esperando');
+        expect(flow.renew).not.toHaveBeenCalled();
+      } finally {
+        open.mockRestore();
+      }
+    });
+
+    it('has no accessibility violations', async () => {
+      const element = await renderOpened();
+
+      expect(await axe(element)).toHaveNoViolations();
+    });
+
+    it('has no accessibility violations with the dialog open', async () => {
+      const element = await renderOpened();
+      click(element, 'Algo ha fallado: empezar con otro código');
+
+      expect(await axe(element)).toHaveNoViolations();
     });
   });
 
