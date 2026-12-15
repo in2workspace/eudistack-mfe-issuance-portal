@@ -239,5 +239,6 @@
   "stepHelp.phone": "Llama al {{phone}}",
   "stepHelp.orEmail": "o escribe a {{email}}.",
   "stepHelp.email": "Escribe a {{email}}.",
+  "stepHelp.form": "Abrir el formulario de contacto",
   "credentialOffer.autoContinue": "Cuando tu cartera lo guarde, esta página avanzará sola. Si no avanza, pulsa «Ya lo he guardado»."
 }

@@ -239,5 +239,6 @@
   "stepHelp.phone": "Call {{phone}}",
   "stepHelp.orEmail": "or write to {{email}}.",
   "stepHelp.email": "Write to {{email}}.",
+  "stepHelp.form": "Open the contact form",
   "credentialOffer.autoContinue": "When your wallet saves it, this page moves on by itself. If nothing happens, press \"I have saved it\"."
 }
