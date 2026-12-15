@@ -168,7 +168,7 @@ describe('CredentialOfferComponent', () => {
       expect(cards[0].textContent).toContain('Escanearás un código QR con la cámara.');
       expect(cards[1].textContent).toContain('Solo si entras en este ordenador con tu propio usuario.');
       expect(cards[0].className).toBe(cards[1].className);
-      expect(element.textContent).toContain('Tu DoctorID quedará protegido con la llave de acceso que crees allí.');
+      expect(element.textContent).toContain('La llave de acceso que crees allí protegerá tu DoctorID.');
       expect(element.querySelector('img[width="280"]')).toBeNull();
       expect(element.querySelector('[data-testid="save-steps"]')).toBeNull();
       expect(buttonWith(element, 'Ya lo he guardado')).toBeUndefined();
@@ -195,12 +195,12 @@ describe('CredentialOfferComponent', () => {
       expect(element.querySelector('h1')?.textContent?.trim()).toBe('Guarda tu acreditación en tu cartera');
     });
 
-    it('«Cambiar dónde guardarlo» goes back to the choice, with the focus on its title', async () => {
+    it('«Elegir otro dispositivo» goes back to the choice, with the focus on its title', async () => {
       present(582);
       const element = await render();
       chooseMobile(element);
 
-      click(element, 'Cambiar dónde guardarlo');
+      click(element, 'Elegir otro dispositivo');
 
       expect(element.querySelector('[data-testid="where-choice"]')).not.toBeNull();
       expect(element.querySelector('img[width="280"]')).toBeNull();
@@ -214,7 +214,7 @@ describe('CredentialOfferComponent', () => {
 
       expect(element.textContent).not.toContain('¿Prefieres guardar');
       expect(dialog(element)).toBeNull();
-      expect(buttonWith(element, 'Cambiar dónde guardarlo')).toBeDefined();
+      expect(buttonWith(element, 'Elegir otro dispositivo')).toBeDefined();
     });
 
     it('«En este ordenador» opens the wallet at once, with no notice, and keeps the choice on screen', async () => {
@@ -371,7 +371,7 @@ describe('CredentialOfferComponent', () => {
       expect(open.compareDocumentPosition(element.querySelector('img[width="280"]')!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
       expect(element.textContent).toContain('¿Tienes tu cartera en otro móvil u ordenador? Escanea este código QR:');
       expect(element.querySelector('[data-testid="where-choice"]')).toBeNull();
-      expect(buttonWith(element, 'Cambiar dónde guardarlo')).toBeUndefined();
+      expect(buttonWith(element, 'Elegir otro dispositivo')).toBeUndefined();
     });
   });
 
@@ -418,7 +418,7 @@ describe('CredentialOfferComponent', () => {
       const element = await render();
       chooseMobile(element);
       const saved = buttonWith(element, 'Ya lo he guardado')!;
-      const link = buttonWith(element, 'Cambiar dónde guardarlo')!;
+      const link = buttonWith(element, 'Elegir otro dispositivo')!;
 
       expect(saved.className).toContain('bg-brand-secondary');
       expect(link.className).not.toContain('bg-brand-secondary');

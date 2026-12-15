@@ -45,7 +45,7 @@
   "credentialOffer.choice.computer.title": "On this computer",
   "credentialOffer.choice.computer.description": "Only if you sign in to this computer with your own user. If another person uses your user, they could open your wallet with the PIN of this computer.",
   "credentialOffer.choice.note": "Your {{name}} will be protected with the passkey you create there.",
-  "credentialOffer.choice.change": "Change where to keep it",
+  "credentialOffer.choice.change": "Choose another device",
   "credentialOffer.countdown": "The QR code expires in {{time}}",
   "credentialOffer.expired": "The QR code has expired.",
   "credentialOffer.newCode": "Ask for a new QR code",

@@ -151,7 +151,7 @@ export class CredentialOfferComponent implements OnInit, OnDestroy {
     this.choice.set('phone');
   }
 
-  /** «Cambiar dónde guardarlo»: back to the choice. */
+  /** «Elegir otro dispositivo»: back to the choice. */
   onChangeWhere(): void {
     this.titleFocusPending = true;
     this.choice.set('choosing');

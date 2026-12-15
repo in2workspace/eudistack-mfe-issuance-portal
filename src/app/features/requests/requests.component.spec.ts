@@ -98,7 +98,7 @@ describe('RequestsComponent', () => {
     const root = fixture.nativeElement as HTMLElement;
 
     expect(root.querySelector('h1')?.textContent?.trim()).toBe('Tienes 3 solicitudes de DoctorID');
-    expect(root.querySelector('h1 + p')?.textContent?.trim()).toBe('Obtén un DoctorID por cada una.');
+    expect(root.querySelector('h1 + p')?.textContent?.trim()).toBe('Obtén tu DoctorID en cada una.');
   });
 
   it('title: without any type name in the requests, a generic one with the count', () => {
