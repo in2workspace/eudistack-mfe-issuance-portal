@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PortalConfigService } from '../../core/config/portal-config.service';
-import { hasSupportDetails } from '../../core/config/support-details';
+import { hasSupportEmail } from '../../core/config/support-details';
 import { EntitlementOutcomeStore } from '../../core/journey/entitlement-outcome.store';
 
 /**
@@ -24,7 +24,7 @@ export class NoRequestsComponent {
 
   protected readonly support = computed(() => {
     const support = this.portalConfig.config()?.support;
-    return hasSupportDetails(support) ? support : null;
+    return hasSupportEmail(support) ? support : null;
   });
 
   /** «Volver al inicio»: olvida lo que había en memoria y va a Inicio. */

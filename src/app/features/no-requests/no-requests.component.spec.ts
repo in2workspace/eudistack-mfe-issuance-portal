@@ -53,17 +53,26 @@ describe('NoRequestsComponent', () => {
     expect(element().querySelector('h1')?.textContent).toBe('Todavía no tienes ninguna solicitud');
     expect(element().textContent).toContain('Pídela a tu organización o escribe al soporte:');
     expect(element().textContent).toContain('soporte@example.org');
-    expect(element().textContent).toContain('900 000 000');
-    expect(element().textContent).toContain('L-V 9-18');
   });
 
-  it('shows the screen with no contact list when the tenant gives no support details', () => {
-    support = {};
-    fixture = TestBed.createComponent(NoRequestsComponent);
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.querySelector('ul')).toBeNull();
+  it('shows only the email of the support, without its phone or schedule', () => {
+    expect(element().querySelectorAll('[data-testid="no-requests-contact"] li')).toHaveLength(1);
+    expect(element().querySelector('[data-testid="no-requests-contact"] li')?.textContent).toContain('soporte@example.org');
+    expect(element().textContent).not.toContain('900 000 000');
+    expect(element().textContent).not.toContain('L-V 9-18');
   });
+
+  it.each([{}, { phone: '900 000 000', schedule: 'L-V 9-18' }])(
+    'shows the screen without the contact block when the tenant has no support email (%o)',
+    (withoutEmail) => {
+      support = withoutEmail;
+      fixture = TestBed.createComponent(NoRequestsComponent);
+      fixture.detectChanges();
+
+      expect(element().querySelector('[data-testid="no-requests-contact"]')).toBeNull();
+      expect(element().querySelector('h1')?.textContent).toBe('Todavía no tienes ninguna solicitud');
+    },
+  );
 
   it('FR-18, AC-03: «Volver al inicio» forgets what was in memory and goes to Inicio', () => {
     Array.from(element().querySelectorAll('button'))

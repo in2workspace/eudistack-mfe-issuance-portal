@@ -8,6 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-14
+
+### Changed
+
+- El contacto del soporte muestra solo el correo en la pantalla de error, Sin solicitudes, el pie de Inicio e Incidencias: ya no se pintan el teléfono ni el horario del tenant. Sin correo de soporte el bloque no aparece, aunque el tenant tenga teléfono u horario. `support.phone` y `support.schedule` siguen en el contrato de configuración. Se quitan las claves i18n que dejan de usarse. Cambio sin clave de Jira.
+
 ## [0.5.0] - 2026-11-27
 
 ### Changed
