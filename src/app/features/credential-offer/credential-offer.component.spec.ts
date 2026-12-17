@@ -9,7 +9,7 @@ import QRCode from 'qrcode';
 import { CredentialOfferComponent } from './credential-offer.component';
 import { CredentialOfferService, MAX_QR_PAYLOAD_CHARS } from './credential-offer.service';
 import { OfferFlowService } from './offer-flow.service';
-import { MobileLayout, OPEN_WALLET } from '../../core/layout/mobile-layout';
+import { DeviceKind, MobileLayout, OPEN_WALLET } from '../../core/layout/mobile-layout';
 import { JourneyExitService } from '../../core/journey/journey-exit.service';
 import { PortalConfigService } from '../../core/config/portal-config.service';
 
@@ -51,6 +51,7 @@ describe('CredentialOfferComponent', () => {
     autoRenews: WritableSignal<boolean>;
   };
   let mobile: WritableSignal<boolean>;
+  let device: WritableSignal<DeviceKind>;
   let openWallet: jest.Mock;
 
   beforeEach(() => {
@@ -67,13 +68,14 @@ describe('CredentialOfferComponent', () => {
       autoRenews: signal(false),
     };
     mobile = signal(false);
+    device = signal<DeviceKind>('computer');
     openWallet = jest.fn();
     TestBed.configureTestingModule({
       imports: [CredentialOfferComponent, TranslateModule.forRoot()],
       providers: [
         provideRouter([]),
         { provide: PortalConfigService, useValue: { config: () => null } },
-        { provide: MobileLayout, useValue: { mobile } },
+        { provide: MobileLayout, useValue: { mobile, device } },
         { provide: OPEN_WALLET, useValue: openWallet },
         { provide: JourneyExitService, useValue: { exiting: signal(false), exit: jest.fn() } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ requestId: 'r2' }) } } },
@@ -186,6 +188,17 @@ describe('CredentialOfferComponent', () => {
       expect(element.querySelector('[data-testid="save-steps"]')).toBeNull();
       expect(buttonWith(element, 'Ya lo he guardado')).toBeUndefined();
       expect(openWallet).not.toHaveBeenCalled();
+    });
+
+    it('on a tablet, the second card says «En esta tableta», not «En este ordenador»', async () => {
+      device.set('tablet');
+      present(582);
+
+      const element = await render();
+
+      const cards = Array.from(element.querySelectorAll<HTMLButtonElement>('[data-testid="where-choice"] button'));
+      expect(cards.map((c) => c.querySelector('span')?.textContent?.trim())).toEqual(['En mi móvil', 'En esta tableta']);
+      expect(cards[1].textContent).toContain('Solo si esta tableta es tuya y nadie más la usa.');
     });
 
     it('falls back to «acreditación» in the choice title when the service gives no name', async () => {

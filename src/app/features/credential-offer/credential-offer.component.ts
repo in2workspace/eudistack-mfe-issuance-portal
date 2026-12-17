@@ -41,7 +41,10 @@ export class CredentialOfferComponent implements OnInit, OnDestroy {
   /** La solicitud de la ruta (design.md AD-9). */
   private readonly requestId = inject(ActivatedRoute).snapshot.paramMap.get(REQUEST_ID_PARAM) ?? '';
 
-  protected readonly mobile = inject(MobileLayout).mobile;
+  private readonly layout = inject(MobileLayout);
+  protected readonly mobile = this.layout.mobile;
+  /** The second place card: «En esta tableta» on a tablet, «En este ordenador» otherwise. */
+  protected readonly here = computed<'tablet' | 'computer'>(() => (this.layout.device() === 'tablet' ? 'tablet' : 'computer'));
   protected readonly typeName = this.flow.typeName;
   /** The holder opened the address, in the phone or in this computer: the QR gives way to «Sigue en…». */
   protected readonly opened = this.flow.opened;

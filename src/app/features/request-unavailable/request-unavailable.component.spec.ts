@@ -7,6 +7,9 @@ import { axe, toHaveNoViolations } from 'jest-axe';
 import { RequestUnavailableComponent } from './request-unavailable.component';
 import { Request as SourceRequest } from '../../core/api/generated/authentic-source';
 import { EntitlementOutcomeStore } from '../../core/journey/entitlement-outcome.store';
+import { PortalConfig } from '../../core/api/generated/journey';
+import { PortalConfigService } from '../../core/config/portal-config.service';
+import { SESSION_ACTIONS, SessionActions } from '../../core/session/session-actions';
 
 expect.extend(toHaveNoViolations);
 
@@ -22,10 +25,17 @@ describe('RequestUnavailableComponent', () => {
   let navigate: jest.SpyInstance;
   let outcome: EntitlementOutcomeStore;
 
+  let session: jest.Mocked<SessionActions>;
+
   beforeEach(() => {
+    session = { restartLogin: jest.fn().mockResolvedValue(undefined), resumeLogin: jest.fn(), discardTokens: jest.fn() };
     TestBed.configureTestingModule({
       imports: [RequestUnavailableComponent, TranslateModule.forRoot()],
-      providers: [provideRouter([])],
+      providers: [
+        provideRouter([]),
+        { provide: SESSION_ACTIONS, useValue: session },
+        { provide: PortalConfigService, useValue: { config: () => ({ support: { email: 'soporte@example.org' } }) as PortalConfig } },
+      ],
     });
     const translate = TestBed.inject(TranslateService);
     translate.setTranslation('es', catalog('es'));
@@ -103,15 +113,43 @@ describe('RequestUnavailableComponent', () => {
     expect(await axe(element)).toHaveNoViolations();
   });
 
-  it('FR-18: «Salir» forgets what was in memory and goes to Inicio', () => {
+  it('FR-18: «Volver al inicio» forgets what was in memory and goes to Inicio', () => {
     const element = show(mismatch);
 
     Array.from(element.querySelectorAll('button'))
-      .find((b) => b.textContent?.trim() === 'Salir')!
+      .find((b) => b.textContent?.trim() === 'Volver al inicio')!
       .click();
 
     expect(outcome.outcome()).toBeNull();
     expect(navigate).toHaveBeenCalledWith(['/']);
+  });
+
+  it.each<[string, SourceRequest]>([
+    ['identity_mismatch', mismatch],
+    ['identifier_mismatch', { id: 'r1', status: 'identifier_mismatch', renewal: false }],
+  ])('UX CGCOM: with %s offers to sign in again with another certificate', (_status, request) => {
+    const element = show(request);
+
+    expect(element.textContent).toContain('¿Has entrado con un certificado que no es el tuyo?');
+    Array.from(element.querySelectorAll('button'))
+      .find((b) => b.textContent?.trim() === 'Volver a entrar')!
+      .click();
+
+    expect(outcome.outcome()).toBeNull();
+    expect(session.restartLogin).toHaveBeenCalled();
+  });
+
+  it('UX CGCOM: with several requests, does not ask about the certificate: each one has its own problem', () => {
+    const element = show(mismatch, { id: 'r2', status: 'under_review', renewal: false });
+
+    expect(element.querySelector('[data-testid="other-certificate"]')).toBeNull();
+  });
+
+  it('UX CGCOM: shows the help of the tenant at the foot, and the main action in the brand colour', () => {
+    const element = show(mismatch);
+
+    expect(element.querySelector('[data-testid="step-help"]')?.textContent).toContain('soporte@example.org');
+    expect(element.querySelector('button')?.className).toContain('bg-brand-secondary');
   });
 
   it.each(['es', 'en'])('has every Tus datos no coinciden text in %s', (lang) => {

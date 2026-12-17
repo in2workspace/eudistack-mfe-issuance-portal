@@ -49,20 +49,25 @@ describe('NoRequestsComponent', () => {
 
   const element = (): HTMLElement => fixture.nativeElement as HTMLElement;
 
-  it('AC-03: says the holder has no request yet and whom to ask for it, with the support of the tenant', () => {
+  it('AC-03: says the holder has no request yet and who asks for it, with the help of the tenant at the foot', () => {
     expect(element().querySelector('h1')?.textContent).toBe('Todavía no tienes ninguna solicitud');
-    expect(element().textContent).toContain('Pídela a tu organización o escribe al soporte:');
-    expect(element().textContent).toContain('soporte@example.org');
-    expect(element().textContent).toContain('900 000 000');
-    expect(element().textContent).toContain('L-V 9-18');
+    expect(element().textContent).toContain('Tu organización tiene que pedir tu acreditación.');
+    const help = element().querySelector('[data-testid="step-help"]')?.textContent ?? '';
+    expect(help).toContain('soporte@example.org');
+    expect(help).toContain('900 000 000');
+    expect(help).toContain('L-V 9-18');
   });
 
-  it('shows the screen with no contact list when the tenant gives no support details', () => {
+  it('shows the screen with no help line when the tenant gives no support details', () => {
     support = {};
     fixture = TestBed.createComponent(NoRequestsComponent);
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('ul')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="step-help"]')).toBeNull();
+  });
+
+  it('UX CGCOM: «Volver al inicio» uses the brand colour of the tenant', () => {
+    expect(element().querySelector('button')?.className).toContain('bg-brand-secondary');
   });
 
   it('FR-18, AC-03: «Volver al inicio» forgets what was in memory and goes to Inicio', () => {
@@ -85,7 +90,7 @@ describe('NoRequestsComponent', () => {
   it.each(['es', 'en'])('has every Sin solicitudes text in %s', (lang) => {
     const texts = catalog(lang);
 
-    for (const key of ['title', 'description', 'contact', 'home']) {
+    for (const key of ['title', 'description', 'home']) {
       expect(texts[`noRequests.${key}`]).toBeTruthy();
     }
   });
