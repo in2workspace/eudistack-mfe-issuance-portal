@@ -57,6 +57,7 @@ describe('NoRequestsComponent', () => {
 
   it('shows only the email of the support, without its phone or schedule', () => {
     expect(element().querySelectorAll('[data-testid="no-requests-contact"] li')).toHaveLength(1);
+    expect(element().querySelector('[data-testid="no-requests-contact"] li')?.textContent).toContain('soporte@example.org');
     expect(element().textContent).not.toContain('900 000 000');
     expect(element().textContent).not.toContain('L-V 9-18');
   });

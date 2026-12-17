@@ -5,7 +5,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { combineLatest, firstValueFrom, map } from 'rxjs';
 import { TenantLanguageService } from '../../core/branding/tenant-language.service';
 import { PortalConfigService } from '../../core/config/portal-config.service';
-import { hasSupportDetails } from '../../core/config/support-details';
+import { hasSupportEmail } from '../../core/config/support-details';
 import { DONE_PATH, ENTITLEMENT_PATH, REQUESTS_PATH, qrUrl } from '../../core/journey/journey-paths';
 import { JourneyApi } from '../../core/api/generated/journey';
 import { ISSUANCE_PORTAL_ACCESS_TOKEN } from '../../core/api/issuance-portal-api.interceptor';
@@ -83,7 +83,7 @@ export class ErrorComponent {
       return null;
     }
     const support = this.portalConfig.config()?.support;
-    return hasSupportDetails(support) ? support : null;
+    return hasSupportEmail(support) ? support : null;
   });
 
   /**

@@ -247,13 +247,11 @@
             </ul>
           </div>
         }
-        @if (hasSupport()) {
+        @if (hasSupportEmail()) {
           <div data-testid="footer-support">
             <h3 class="mb-4 font-bold text-white">{{ 'issuanceInfo.footer.support' | translate }}</h3>
             <ul class="space-y-2 text-sm">
-              @if (support().email; as email) {
-                <li>{{ 'issuanceInfo.footer.supportEmail' | translate: { email } }}</li>
-              }
+              <li>{{ 'issuanceInfo.footer.supportEmail' | translate: { email: support().email } }}</li>
             </ul>
           </div>
         }

@@ -124,13 +124,11 @@
       </div>
 
       <!-- Soporte -->
-      @if (hasSupport()) {
+      @if (hasSupportEmail()) {
         <aside class="h-fit rounded-xl border bg-white p-6" data-testid="incident-support" aria-labelledby="support-title">
           <h2 id="support-title" class="mb-4 font-bold text-gray-900">{{ 'incidents.support.title' | translate }}</h2>
           <ul class="space-y-2 text-sm text-gray-700">
-            @if (support().email; as email) {
-              <li>{{ 'incidents.support.email' | translate: { email } }}</li>
-            }
+            <li>{{ 'incidents.support.email' | translate: { email: support().email } }}</li>
           </ul>
         </aside>
       }
