@@ -8,6 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **A copy of an attestation the holder already has**: the request of the service gets the optional `issued_at` (`api/journey.openapi.yaml`, `api/authentic-source.openapi.yaml`). When every available request has it, a new step "Ya tienes tu {{type}}" (`already-issued`) says when the holder saved it and that it is in the wallet, with "Abrir mi cartera" (the `wallet_url` of the tenant configuration; no button without it) and "Guardarlo en otro equipo", which goes on with the normal flow: email, data, offer. With several issued requests it lists them with their dates. In "Solicitudes" the issued ones go below the others, in their own group, with the date and "Guardarlo en otro equipo". An issued request no longer counts as pending (Final, "Quedan pendientes"). Requests that are not available keep their behaviour.
+- **Email of another person**: the `409 email_of_another_person` after the right code, or when the offer is requested, takes the holder back to the email field with "Otra persona usa este correo en su cartera. Escribe un correo solo tuyo." No new code is sent to that email until it changes.
+- **Copy needs certificate or DNIe**: in a tenant that accepts the attestation as a login (`login_attestation_scope`), "No encontramos tus datos" adds that a copy needs the certificate or the DNIe, next to "Volver a entrar". The portal does not know how the holder signed in, so the line shows for every holder in those tenants.
+
 ### Changed (hotfix/cgcom-ux-improvements, pending client approval)
 
 - **Phone, tablet or computer by what the holder has in hand (UX CGCOM, 16/12/2026)**: `MobileLayout` no longer uses the window width. A touch pointer with a screen short side under 600 px is a phone, also turned sideways; another touch screen is a tablet; a mouse or a trackpad is a computer (`deviceKind`, `TOUCH_QUERY`). A phone turned sideways used to get "En mi móvil / En este ordenador". On a tablet the second card says "En esta tableta" with its own warning (`credentialOffer.choice.tablet.*`, es and en).

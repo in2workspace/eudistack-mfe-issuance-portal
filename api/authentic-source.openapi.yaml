@@ -246,6 +246,10 @@ components:
           type: string
           format: date-time
           description: When the request was made. Absent when the source does not give it.
+        issued_at:
+          type: string
+          format: date-time
+          description: Only on a request already issued to the holder and still valid, which is `available` to be saved as a copy. Absent when it was never issued.
         display_identifier:
           type: string
           description: Identifier that lets the holder recognise the request, for example a registration number. Absent when the source does not give one.

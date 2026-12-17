@@ -1,7 +1,18 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
-import { JourneyNavigator, hasCurrentOffer, isAvailable, isEmailVerified, requestOf, stepUrl } from './journey-navigator';
+import {
+  JourneyNavigator,
+  hasCurrentOffer,
+  hasPendingRequests,
+  isAvailable,
+  isEmailVerified,
+  isIssuedCopy,
+  isPending,
+  onlyIssuedAvailable,
+  requestOf,
+  stepUrl,
+} from './journey-navigator';
 import { ApiProblemError, NETWORK_ERROR } from '../api/api-problem.error';
 import { EmailVerification, Journey, JourneyApi, JourneyRequest, Offer } from '../api/generated/journey';
 import { SESSION_ACTIONS } from '../session/session-actions';
@@ -150,6 +161,33 @@ describe('JourneyNavigator', () => {
       expect(isAvailable(request('r1', 'available'))).toBe(true);
       expect(isAvailable(request('r1', 'in_offer'))).toBe(false);
       expect(isAvailable(undefined)).toBe(false);
+    });
+
+    it('an available request with issued_at is an issued copy and is not pending; one with an offer in course is pending', () => {
+      const issued = request('r1', 'available', { issued_at: '2026-12-17T10:00:00Z' });
+
+      expect(isIssuedCopy(issued)).toBe(true);
+      expect(isPending(issued)).toBe(false);
+      expect(isIssuedCopy(request('r2', 'available'))).toBe(false);
+      expect(isPending(request('r2', 'available'))).toBe(true);
+      expect(isIssuedCopy({ ...issued, status: 'in_offer' })).toBe(false);
+      expect(isPending({ ...issued, status: 'in_offer' })).toBe(true);
+    });
+
+    it('hasPendingRequests ignores the issued copies: with only those, the journey goes to Final', () => {
+      const issued = request('r1', 'available', { issued_at: '2026-12-17T10:00:00Z' });
+
+      expect(hasPendingRequests(verified([issued]))).toBe(false);
+      expect(hasPendingRequests(verified([issued, request('r2', 'available')]))).toBe(true);
+    });
+
+    it('onlyIssuedAvailable: there are available requests and every one is issued, whatever the others', () => {
+      const issued = { status: 'available', issued_at: '2026-12-17T10:00:00Z' };
+
+      expect(onlyIssuedAvailable([issued, { status: 'identity_mismatch' }])).toBe(true);
+      expect(onlyIssuedAvailable([issued, { status: 'available' }])).toBe(false);
+      expect(onlyIssuedAvailable([{ status: 'identity_mismatch' }])).toBe(false);
+      expect(onlyIssuedAvailable([])).toBe(false);
     });
 
     it('isEmailVerified follows email_verification.verified', () => {

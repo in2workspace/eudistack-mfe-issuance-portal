@@ -6,7 +6,7 @@ import { Journey, JourneyApi, JourneyRequest } from '../api/generated/journey';
 import { errorUrl } from '../../features/error/error-reason';
 import { SESSION_ACTIONS } from '../session/session-actions';
 import { JourneyIssuanceStore } from './journey-issuance.store';
-import { EMAIL_PATH, ENTITLEMENT_PATH, REQUESTS_PATH, dataUrl, qrUrl } from './journey-paths';
+import { ALREADY_ISSUED_PATH, EMAIL_PATH, ENTITLEMENT_PATH, REQUESTS_PATH, dataUrl, qrUrl } from './journey-paths';
 
 /**
  * El correo del recorrido está verificado: se pueden ver las solicitudes y
@@ -18,9 +18,23 @@ export function isEmailVerified(journey: Journey): boolean {
   return journey.email_verification?.verified === true;
 }
 
-/** Le queda al titular por obtener o guardar: disponible, o confirmada y sin guardar. */
+/**
+ * Ya se emitió al titular y sigue vigente: se ofrece guardar otra copia. Llega como disponible, con `issued_at`.
+ * Una copia con oferta en curso (`in_offer`) ya no cuenta como emitida: es una solicitud más del recorrido.
+ */
+export function isIssuedCopy(request: { status: string; issued_at?: string }): boolean {
+  return request.status === 'available' && !!request.issued_at;
+}
+
+/** Hay disponibles y todas ya están emitidas: el titular ya tiene su atestación (Ya la tienes). */
+export function onlyIssuedAvailable(requests: ReadonlyArray<{ status: string; issued_at?: string }>): boolean {
+  const available = requests.filter((request) => request.status === 'available');
+  return available.length > 0 && available.every(isIssuedCopy);
+}
+
+/** Le queda al titular por obtener o guardar: disponible y nunca emitida, o confirmada y sin guardar. */
 export function isPending(request: JourneyRequest): boolean {
-  return request.status === 'available' || request.status === 'in_offer';
+  return (request.status === 'available' && !isIssuedCopy(request)) || request.status === 'in_offer';
 }
 
 /** Alguna solicitud del recorrido está pendiente. */

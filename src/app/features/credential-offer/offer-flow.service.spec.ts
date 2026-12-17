@@ -177,6 +177,17 @@ describe('OfferFlowService', () => {
       expect(navigate).toHaveBeenCalledWith(['/', 'error', 'request-saved']);
     });
 
+    it('the wallet says the email is of another person: back to Correo, with the notice for it', async () => {
+      journeyApi.confirmAndIssue.mockReturnValue(problem('email_of_another_person', 409));
+
+      await flow().enter(RID);
+
+      expect(store.pending()).toBeNull();
+      expect(store.emailOfAnotherPerson()).toBe(true);
+      expect(navigate).toHaveBeenCalledWith(['/', 'email']);
+      expect(discardTokens).not.toHaveBeenCalled();
+    });
+
     it.each([
       ['journey_closed', 410],
       ['unauthenticated', 401],

@@ -1,0 +1,71 @@
+<main class="min-h-screen bg-gray-50 px-4 py-12 sm:px-6 lg:px-8">
+  <div class="mx-auto flex max-w-lg flex-col items-center gap-6 rounded-xl border bg-white p-8 text-center">
+    @if (loading()) {
+      <output class="flex flex-col items-center text-center py-12">
+        <svg class="w-10 h-10 text-brand-accent animate-spin mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+        <span class="text-gray-600">{{ 'requests.loading' | translate }}</span>
+      </output>
+    } @else {
+      <div class="flex h-16 w-16 items-center justify-center rounded-full bg-gray-100">
+        <svg class="h-8 w-8 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+        </svg>
+      </div>
+      <h1 class="text-2xl font-bold text-gray-900">
+        @if (typeName(); as type) {
+          {{ (several() ? 'alreadyIssued.titleOfTypeSeveral' : 'alreadyIssued.titleOfType') | translate: { type: type } }}
+        } @else {
+          {{ (several() ? 'alreadyIssued.titleSeveral' : 'alreadyIssued.title') | translate }}
+        }
+      </h1>
+
+      @if (single(); as request) {
+        <p class="text-gray-600">{{ 'alreadyIssued.savedOn' | translate: { date: (request.issued_at | date: 'dd/MM/yyyy') } }}</p>
+      } @else {
+        <ul class="flex w-full flex-col gap-3 text-left">
+          @for (request of issued(); track request.id) {
+            <li class="rounded-lg border border-gray-200 p-4" data-testid="issued-request">
+              @if (request.organization || request.display_identifier) {
+                <p class="font-semibold text-gray-900">
+                  @if (request.organization) {
+                    <span>{{ request.organization }}</span>
+                  }
+                  @if (request.organization && request.display_identifier) {
+                    <span aria-hidden="true"> · </span>
+                  }
+                  @if (request.display_identifier) {
+                    <span>{{ 'requests.identifier' | translate: { identifier: request.display_identifier } }}</span>
+                  }
+                </p>
+              }
+              <p class="text-sm text-gray-600">{{ 'alreadyIssued.savedOnShort' | translate: { date: (request.issued_at | date: 'dd/MM/yyyy') } }}</p>
+            </li>
+          }
+        </ul>
+        <p class="text-gray-600">{{ 'alreadyIssued.inWallet' | translate }}</p>
+      }
+
+      @if (walletUrl(); as url) {
+        <a
+          [href]="url"
+          target="_blank"
+          rel="noopener"
+          class="inline-flex h-10 items-center justify-center rounded-md bg-brand-secondary px-6 text-sm font-medium text-brand-secondary-contrast transition-colors hover:opacity-90"
+        >{{ 'alreadyIssued.openWallet' | translate }}</a>
+      }
+
+      <p class="text-gray-600">{{ 'alreadyIssued.other' | translate }}</p>
+      <button
+        type="button"
+        (click)="onCopy()"
+        class="inline-flex h-10 items-center justify-center rounded-md border border-gray-300 bg-white px-6 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
+      >
+        {{ 'alreadyIssued.copy' | translate }}
+      </button>
+      <app-step-help class="w-full text-left" />
+    }
+  </div>
+</main>

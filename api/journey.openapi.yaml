@@ -235,7 +235,10 @@ paths:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
         "409":
-          description: "`type` `step_not_allowed`: no code pending in the journey."
+          description: |
+            - `type` `step_not_allowed`: no code pending in the journey.
+            - `type` `email_of_another_person`: the code is right, but the wallet says the email is in the account
+              of another person. The holder can write another email.
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
@@ -298,6 +301,8 @@ paths:
             - `type` `request_saved`: the issuance process of the request is no longer a draft (the holder
               collected the attestation, or it was withdrawn or revoked). The request becomes `saved`, no other
               issuance is requested for it and the journey goes on with the other requests.
+            - `type` `email_of_another_person`: the wallet says the email is in the account of another person. The
+              holder can write another email.
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
@@ -636,6 +641,10 @@ components:
           type: string
           format: date-time
           description: When it was asked for, when the authentic source gives it.
+        issued_at:
+          type: string
+          format: date-time
+          description: Only on a request already issued to the holder and still valid, which is `available` to be saved as a copy. Absent when it was never issued.
         renewal:
           type: boolean
           description: True when it renews an attestation the holder already had, when the authentic source gives it.

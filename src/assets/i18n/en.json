@@ -248,5 +248,19 @@
   "stepHelp.orEmail": "or write to {{email}}.",
   "stepHelp.email": "Write to {{email}}.",
   "stepHelp.form": "Open the contact form",
-  "credentialOffer.autoContinue": "When your wallet saves it, this page moves on by itself. If nothing happens, press \"I have saved it\"."
+  "credentialOffer.autoContinue": "When your wallet saves it, this page moves on by itself. If nothing happens, press \"I have saved it\".",
+  "alreadyIssued.title": "You already have your attestation",
+  "alreadyIssued.titleSeveral": "You already have your attestations",
+  "alreadyIssued.titleOfType": "You already have your {{type}}",
+  "alreadyIssued.titleOfTypeSeveral": "You already have your {{type}}",
+  "alreadyIssued.savedOn": "You saved it on {{date}}. It is in your wallet.",
+  "alreadyIssued.savedOnShort": "You saved it on {{date}}.",
+  "alreadyIssued.inWallet": "They are in your wallet.",
+  "alreadyIssued.openWallet": "Open my wallet",
+  "alreadyIssued.other": "Do you also want it on another phone or computer?",
+  "alreadyIssued.copy": "Save it on another device",
+  "requests.issuedTitle": "Already saved in your wallet",
+  "requests.issuedOn": "You saved it on {{date}}.",
+  "verifyEmail.email.ofAnotherPerson": "Another person uses this email in their wallet. Write an email that is only yours.",
+  "error.not-entitled.copyHint": "If you signed in with your attestation, you need your certificate or your DNIe to save a copy."
 }

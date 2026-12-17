@@ -8,6 +8,7 @@ export const ENTITLEMENT_PATH = 'entitlement';
 export const EMAIL_PATH = 'email';
 export const REQUESTS_PATH = 'requests';
 export const DONE_PATH = 'done';
+export const ALREADY_ISSUED_PATH = 'already-issued';
 export const NO_REQUESTS_PATH = 'no-requests';
 export const REQUEST_UNAVAILABLE_PATH = 'request-unavailable';
 
@@ -33,4 +34,10 @@ export function qrUrl(requestId: string): string[] {
  * `journeyStepGuard`. Inicio, Ayuda, Error y las dos pantallas sin solicitud
  * que obtener no cuentan.
  */
-export const JOURNEY_STEP_ROOTS: readonly string[] = [ENTITLEMENT_PATH, EMAIL_PATH, REQUESTS_PATH, DONE_PATH];
+export const JOURNEY_STEP_ROOTS: readonly string[] = [
+  ENTITLEMENT_PATH,
+  ALREADY_ISSUED_PATH,
+  EMAIL_PATH,
+  REQUESTS_PATH,
+  DONE_PATH,
+];

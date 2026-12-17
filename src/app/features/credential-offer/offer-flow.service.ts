@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { Observable, firstValueFrom } from 'rxjs';
 import {
   ApiProblemError,
+  EMAIL_OF_ANOTHER_PERSON,
   ISSUANCE_REJECTED,
   ISSUANCE_UNAVAILABLE,
   JOURNEY_CLOSED,
@@ -24,7 +25,7 @@ import {
   requestOf,
   stepUrl,
 } from '../../core/journey/journey-navigator';
-import { DONE_PATH, REQUESTS_PATH } from '../../core/journey/journey-paths';
+import { DONE_PATH, EMAIL_PATH, REQUESTS_PATH } from '../../core/journey/journey-paths';
 import { ErrorReason, errorUrl } from '../error/error-reason';
 import { CredentialOfferService } from './credential-offer.service';
 import { resolveOfferAddress } from './resolve-offer-address';
@@ -308,6 +309,11 @@ export class OfferFlowService {
       // así que los tokens no se descartan (design.md §3.2; ac.md, decisión 5).
       this.store.clear();
       void this.router.navigate(errorUrl('request-saved'));
+    } else if (error.type === EMAIL_OF_ANOTHER_PERSON) {
+      // El correo es de la cuenta de otra persona: el titular escribe otro en Correo, que se lo explica.
+      this.presenter.reset();
+      this.store.flagEmailOfAnotherPerson();
+      void this.router.navigate(['/', EMAIL_PATH]);
     } else if (error.type === STEP_NOT_ALLOWED) {
       // El servicio ya tiene una oferta vigente (desfase de reloj en un código
       // nuevo, o una confirmación repetida con atrás y adelante): se presenta (ES-02).
