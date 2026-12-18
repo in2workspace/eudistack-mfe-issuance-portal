@@ -256,7 +256,6 @@
   "alreadyIssued.savedOn": "You saved it on {{date}}. It is in your wallet.",
   "alreadyIssued.savedOnShort": "You saved it on {{date}}.",
   "alreadyIssued.inWallet": "They are in your wallet.",
-  "alreadyIssued.openWallet": "Open my wallet",
   "alreadyIssued.other": "Do you also want it on another phone or computer?",
   "alreadyIssued.copy": "Save it on another device",
   "requests.issuedTitle": "Already saved in your wallet",

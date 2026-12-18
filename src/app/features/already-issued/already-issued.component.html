@@ -48,20 +48,11 @@
         <p class="text-gray-600">{{ 'alreadyIssued.inWallet' | translate }}</p>
       }
 
-      @if (walletUrl(); as url) {
-        <a
-          [href]="url"
-          target="_blank"
-          rel="noopener"
-          class="inline-flex h-10 items-center justify-center rounded-md bg-brand-secondary px-6 text-sm font-medium text-brand-secondary-contrast transition-colors hover:opacity-90"
-        >{{ 'alreadyIssued.openWallet' | translate }}</a>
-      }
-
       <p class="text-gray-600">{{ 'alreadyIssued.other' | translate }}</p>
       <button
         type="button"
         (click)="onCopy()"
-        class="inline-flex h-10 items-center justify-center rounded-md border border-gray-300 bg-white px-6 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
+        class="inline-flex h-10 items-center justify-center rounded-md bg-brand-secondary px-6 text-sm font-medium text-brand-secondary-contrast transition-colors hover:opacity-90"
       >
         {{ 'alreadyIssued.copy' | translate }}
       </button>

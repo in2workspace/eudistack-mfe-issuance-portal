@@ -256,7 +256,6 @@
   "alreadyIssued.savedOn": "Lo guardaste el {{date}}. Está en tu cartera.",
   "alreadyIssued.savedOnShort": "Lo guardaste el {{date}}.",
   "alreadyIssued.inWallet": "Están en tu cartera.",
-  "alreadyIssued.openWallet": "Abrir mi cartera",
   "alreadyIssued.other": "¿Lo quieres también en otro móvil u ordenador?",
   "alreadyIssued.copy": "Guardarlo en otro equipo",
   "requests.issuedTitle": "Ya guardados en tu cartera",

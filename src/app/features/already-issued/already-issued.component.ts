@@ -4,7 +4,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { JourneyApi, JourneyRequest } from '../../core/api/generated/journey';
-import { PortalConfigService } from '../../core/config/portal-config.service';
 import { JourneyNavigator, isIssuedCopy, isJourneyClosed } from '../../core/journey/journey-navigator';
 import { EMAIL_PATH } from '../../core/journey/journey-paths';
 import { StepHelpComponent } from '../../shared/components/step-help/step-help.component';
@@ -24,7 +23,6 @@ export class AlreadyIssuedComponent implements OnInit {
   private readonly journeyApi = inject(JourneyApi);
   private readonly navigator = inject(JourneyNavigator);
   private readonly router = inject(Router);
-  private readonly portalConfig = inject(PortalConfigService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly loading = signal(true);
@@ -36,7 +34,6 @@ export class AlreadyIssuedComponent implements OnInit {
     () => this.issued().find((request) => request.attestation?.type_name)?.attestation?.type_name ?? null,
   );
   /** Dirección de la cartera de la configuración del tenant; sin ella no hay botón. */
-  protected readonly walletUrl = computed(() => this.portalConfig.config()?.wallet_url ?? null);
 
   ngOnInit(): void {
     this.journeyApi

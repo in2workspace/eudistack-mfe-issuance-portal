@@ -97,19 +97,11 @@ describe('AlreadyIssuedComponent', () => {
     expect(element().querySelector('h1')?.textContent?.trim()).toBe('Ya tienes tu acreditación');
   });
 
-  it('Abrir mi cartera links to the wallet address of the tenant configuration', () => {
-    create();
-
-    const link = button('Abrir mi cartera') as HTMLAnchorElement;
-    expect(link.getAttribute('href')).toBe('https://wallet.example.org');
-    expect(link.getAttribute('rel')).toContain('noopener');
-  });
-
-  it('without a wallet address in the configuration, there is no Abrir mi cartera', () => {
-    config = { support: {} as PortalConfig['support'] };
+  it('never offers Abrir mi cartera: the portal does not know if this device holds the wallet', () => {
     create();
 
     expect(button('Abrir mi cartera')).toBeUndefined();
+    expect(element().querySelector('a[href="https://wallet.example.org"]')).toBeNull();
     expect(button('Guardarlo en otro equipo')).toBeDefined();
   });
 
