@@ -54,11 +54,11 @@ describe('NoRequestsComponent', () => {
     expect(element().textContent).toContain('Tu organización tiene que pedir tu acreditación.');
     const help = element().querySelector('[data-testid="step-help"]')?.textContent ?? '';
     expect(help).toContain('soporte@example.org');
-    expect(help).toContain('900 000 000');
-    expect(help).toContain('L-V 9-18');
+    expect(help).not.toContain('900 000 000');
+    expect(help).not.toContain('L-V 9-18');
   });
 
-  it('shows the screen with no help line when the tenant gives no support details', () => {
+  it('shows the screen with no help line when the tenant gives no support email', () => {
     support = {};
     fixture = TestBed.createComponent(NoRequestsComponent);
     fixture.detectChanges();
