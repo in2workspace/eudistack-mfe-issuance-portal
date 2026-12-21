@@ -1,17 +1,18 @@
-import { hasSupportDetails } from './support-details';
+import { hasSupportEmail } from './support-details';
 
-describe('hasSupportDetails', () => {
-  it.each([{ email: 'soporte@tenant.example' }, { phone: '911 000 000' }, { schedule: 'L-V 8:00-15:00' }])(
-    'is true with any contact detail (%o)',
-    (support) => {
-      expect(hasSupportDetails(support)).toBe(true);
-    },
-  );
+describe('hasSupportEmail', () => {
+  it('is true with a support email', () => {
+    expect(hasSupportEmail({ email: 'soporte@tenant.example' })).toBe(true);
+  });
 
-  it.each([null, undefined, {}, { response_time: '48 horas' }, { email: '', phone: '', schedule: '' }])(
-    'is false without a contact detail (%o)',
-    (support) => {
-      expect(hasSupportDetails(support)).toBe(false);
-    },
-  );
+  it.each([
+    null,
+    undefined,
+    {},
+    { response_time: '48 horas' },
+    { email: '', phone: '', schedule: '' },
+    { phone: '911 000 000', schedule: 'L-V 8:00-15:00' },
+  ])('is false without a support email (%o)', (support) => {
+    expect(hasSupportEmail(support)).toBe(false);
+  });
 });

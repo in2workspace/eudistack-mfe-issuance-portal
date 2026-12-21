@@ -374,14 +374,14 @@ describe('ErrorComponent', () => {
       expect(textOf(show('request-saved'), 'p')).toContain('No tienes que hacer nada más con esta solicitud');
     });
 
-    it('AC-10: not-entitled shows the tenant support details in the text', () => {
+    it('AC-10: not-entitled shows the tenant support email, never the phone or the schedule (0.5.1)', () => {
       useLanguage('es');
 
       const support = show('not-entitled').querySelector('[data-testid="step-help"]')?.textContent ?? '';
 
       expect(support).toContain('soporte@cgcom.example');
-      expect(support).toContain('900 000 000');
-      expect(support).toContain('L-V 9-18');
+      expect(support).not.toContain('900 000 000');
+      expect(support).not.toContain('L-V 9-18');
     });
 
     describe.each(['es', 'en'])('in %s', (lang) => {

@@ -201,20 +201,23 @@ describe('IncidentsComponent', () => {
   });
 
   describe('AC-07: support panel and response time from the configuration', () => {
-    it('shows the support email, phone and schedule and the response time notice', () => {
+    it('shows only the support email, without its phone or schedule, and the response time notice', () => {
       render();
 
-      expect(page.querySelectorAll('[data-testid="incident-support"] li')).toHaveLength(3);
+      const panel = page.querySelector('[data-testid="incident-support"]');
+      expect(panel?.querySelectorAll('li')).toHaveLength(1);
+      expect(panel?.textContent).toContain('incidents.support.email');
       expect(page.querySelector('[data-testid="incident-response-time"]')).not.toBeNull();
     });
 
-    it('EC-01: a missing support detail is not shown, and without any there is no panel', () => {
-      render({ email: 'soporte@tenant.example' });
-      expect(page.querySelectorAll('[data-testid="incident-support"] li')).toHaveLength(1);
+    it.each([{}, { phone: '911 000 000', schedule: 'L-V 8:00-15:00' }])(
+      'EC-01: without a support email there is no panel (%o)',
+      (support) => {
+        render(support);
 
-      render({});
-      expect(page.querySelector('[data-testid="incident-support"]')).toBeNull();
-    });
+        expect(page.querySelector('[data-testid="incident-support"]')).toBeNull();
+      },
+    );
 
     it('EC-02: without a response time in the configuration there is no notice', () => {
       render({ email: 'soporte@tenant.example' });

@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { Incident, IncidentsApi } from '../../../core/api/generated/journey';
 import { PortalConfigService } from '../../../core/config/portal-config.service';
-import { hasSupportDetails } from '../../../core/config/support-details';
+import { hasSupportEmail } from '../../../core/config/support-details';
 import { INCIDENT_SENT_PATH } from './incident-sent.route';
 import { IncidentSentStore } from './incident-sent.store';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
@@ -57,7 +57,7 @@ export class IncidentsComponent {
   /** Datos de soporte del tenant; un dato que falta no se muestra. */
   protected readonly support = computed(() => this.portalConfig.config()?.support ?? {});
 
-  protected readonly hasSupport = computed(() => hasSupportDetails(this.support()));
+  protected readonly hasSupportEmail = computed(() => hasSupportEmail(this.support()));
 
   /** Asks before discarding what the holder wrote (UX CGCOM, punto 2); an empty form leaves at once. */
   protected readonly discardOpen = signal(false);
