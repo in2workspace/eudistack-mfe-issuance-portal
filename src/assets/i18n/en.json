@@ -34,8 +34,6 @@
   "issuanceInfo.footer.usefulLinks": "Useful links",
   "issuanceInfo.footer.support": "Support",
   "issuanceInfo.footer.supportEmail": "Email: {{email}}",
-  "issuanceInfo.footer.supportPhone": "Phone: {{phone}}",
-  "issuanceInfo.footer.supportSchedule": "Hours: {{schedule}}",
   "issuanceInfo.footer.developedBy": "Developed by",
   "credentialOffer.mobile.otherDevice": "Using another device? Scan this code:",
   "credentialOffer.openWallet": "Open in my wallet",
@@ -107,8 +105,6 @@
   "error.backHome": "Back to start",
   "error.support.title": "Support contact",
   "error.support.email": "Email: {{email}}",
-  "error.support.phone": "Phone: {{phone}}",
-  "error.support.schedule": "Hours: {{schedule}}",
   "portal": {
     "app_name": "Issuance Portal"
   },
@@ -131,8 +127,6 @@
   "incidents.submit": "Send incident",
   "incidents.support.title": "Support",
   "incidents.support.email": "Email: {{email}}",
-  "incidents.support.phone": "Phone: {{phone}}",
-  "incidents.support.schedule": "Hours: {{schedule}}",
   "incidents.sent.title": "We have received your incident",
   "incidents.sent.responseTime": "We will reply by email within {{responseTime}}.",
   "incidents.sent.home": "Back to home",

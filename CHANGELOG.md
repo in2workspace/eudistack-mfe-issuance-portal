@@ -8,11 +8,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-## [0.5.1] - 2026-12-15
+## [0.5.2] - 2026-12-21
 
 ### Fixed
 
 - **EUD-408**: tras un despliegue con textos nuevos, quien ya había entrado en el portal veía claves de traducción, porque su navegador guardaba `assets/i18n/{idioma}.json` un año y lo combinaba con el código nuevo. Los textos se piden ahora a `assets/i18n/<versión>/{idioma}.json`, con una versión que es una huella de su contenido calculada al compilar (`npm run i18n:generate`, antes de cada build, test y `npm start`): unos textos nuevos tienen otra dirección. El despliegue de DEV, STG y PRO sube `assets/i18n/` con `Cache-Control: no-cache` y borra los `es.json` y `en.json` anteriores; los ficheros con hash en el nombre siguen con `public, max-age=31536000, immutable`. Un fichero de textos que no es JSON válido para la compilación.
+
+## [0.5.1] - 2026-12-14
+
+### Changed
+
+- El contacto del soporte muestra solo el correo en la pantalla de error, Sin solicitudes, el pie de Inicio e Incidencias: ya no se pintan el teléfono ni el horario del tenant. Sin correo de soporte el bloque no aparece, aunque el tenant tenga teléfono u horario. `support.phone` y `support.schedule` siguen en el contrato de configuración. Se quitan las claves i18n que dejan de usarse. Cambio sin clave de Jira.
 
 ## [0.5.0] - 2026-11-27
 

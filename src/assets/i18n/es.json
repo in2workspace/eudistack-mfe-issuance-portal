@@ -34,8 +34,6 @@
   "issuanceInfo.footer.usefulLinks": "Enlaces útiles",
   "issuanceInfo.footer.support": "Soporte",
   "issuanceInfo.footer.supportEmail": "Correo: {{email}}",
-  "issuanceInfo.footer.supportPhone": "Teléfono: {{phone}}",
-  "issuanceInfo.footer.supportSchedule": "Horario: {{schedule}}",
   "issuanceInfo.footer.developedBy": "Desarrollado por",
   "credentialOffer.mobile.otherDevice": "¿Usas otro dispositivo? Escanea este código:",
   "credentialOffer.openWallet": "Abrir en mi cartera",
@@ -107,8 +105,6 @@
   "error.backHome": "Volver al inicio",
   "error.support.title": "Contacto del soporte",
   "error.support.email": "Correo: {{email}}",
-  "error.support.phone": "Teléfono: {{phone}}",
-  "error.support.schedule": "Horario: {{schedule}}",
   "portal": {
     "app_name": "Portal de Emisión"
   },
@@ -131,8 +127,6 @@
   "incidents.submit": "Enviar incidencia",
   "incidents.support.title": "Soporte",
   "incidents.support.email": "Correo: {{email}}",
-  "incidents.support.phone": "Teléfono: {{phone}}",
-  "incidents.support.schedule": "Horario: {{schedule}}",
   "incidents.sent.title": "Hemos recibido tu incidencia",
   "incidents.sent.responseTime": "Te responderemos en {{responseTime}} por correo.",
   "incidents.sent.home": "Volver al inicio",

@@ -187,20 +187,19 @@ describe('ErrorComponent', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/', 'requests']);
   });
 
-  it('AC-10: not-entitled shows the tenant support contact', () => {
+  it('AC-10: not-entitled shows the tenant support email only, without phone or schedule', () => {
     const support = show('not-entitled').querySelector('[data-testid="error-support"]');
 
     expect(support?.textContent).toContain('error.support.email');
-    expect(support?.textContent).toContain('error.support.phone');
-    expect(support?.textContent).toContain('error.support.schedule');
+    expect(support?.textContent).not.toContain('error.support.phone');
+    expect(support?.textContent).not.toContain('error.support.schedule');
+    expect(support?.querySelectorAll('li')).toHaveLength(1);
   });
 
-  it('AC-10: not-entitled leaves out the support lines the tenant does not have', () => {
-    config.set(configWith({ email: 'soporte@cgcom.example' }));
+  it('AC-10: no support box when the tenant has phone and schedule but no email', () => {
+    config.set(configWith({ phone: '900 000 000', schedule: 'L-V 9-18' }));
 
-    const support = show('not-entitled').querySelector('[data-testid="error-support"]');
-
-    expect(support?.querySelectorAll('li')).toHaveLength(1);
+    expect(show('not-entitled').querySelector('[data-testid="error-support"]')).toBeNull();
   });
 
   it('AC-10: no support box when the tenant has no support contact', () => {
@@ -352,14 +351,14 @@ describe('ErrorComponent', () => {
       expect(textOf(show('request-saved'), 'p')).toContain('No tienes que hacer nada más con esta solicitud');
     });
 
-    it('AC-10: not-entitled shows the tenant support details in the text', () => {
+    it('AC-10: not-entitled shows the tenant support email in the text, not the phone or schedule', () => {
       useLanguage('es');
 
       const support = show('not-entitled').querySelector('[data-testid="error-support"]')?.textContent ?? '';
 
       expect(support).toContain('soporte@cgcom.example');
-      expect(support).toContain('900 000 000');
-      expect(support).toContain('L-V 9-18');
+      expect(support).not.toContain('900 000 000');
+      expect(support).not.toContain('L-V 9-18');
     });
 
     describe.each(['es', 'en'])('in %s', (lang) => {
