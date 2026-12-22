@@ -4,6 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { PortalTranslateLoader } from './portal-translate.loader';
 import { PortalConfigService } from '../config/portal-config.service';
+import { I18N_VERSION } from './generated/i18n-version';
 
 describe('PortalTranslateLoader', () => {
   let loader: PortalTranslateLoader;
@@ -24,12 +25,22 @@ describe('PortalTranslateLoader', () => {
 
   afterEach(() => http.verify());
 
+  it('EUD-408 AC-01: asks for the product texts at an address that carries their version', () => {
+    texts.set({});
+    loader.getTranslation('es').subscribe();
+
+    const request = http.expectOne((r) => r.url.startsWith('assets/i18n/'));
+    expect(request.request.url).toBe(`assets/i18n/${I18N_VERSION}/es.json`);
+    expect(I18N_VERSION).toMatch(/^[0-9a-f]{16}$/);
+    request.flush({});
+  });
+
   it('AC-09: a tenant text replaces the product text for the active language', () => {
     texts.set({ es: { 'issuanceInfo.title': 'Obtén tu DoctorID' } });
     let result: Record<string, unknown> = {};
     loader.getTranslation('es').subscribe((t) => (result = t as Record<string, unknown>));
 
-    http.expectOne('assets/i18n/es.json').flush({ 'issuanceInfo.title': 'Solicita tu atestación', 'issuanceInfo.cta': 'Empezar' });
+    http.expectOne(`assets/i18n/${I18N_VERSION}/es.json`).flush({ 'issuanceInfo.title': 'Solicita tu atestación', 'issuanceInfo.cta': 'Empezar' });
 
     expect(result).toEqual({ 'issuanceInfo.title': 'Obtén tu DoctorID', 'issuanceInfo.cta': 'Empezar' });
   });
@@ -39,7 +50,7 @@ describe('PortalTranslateLoader', () => {
     let result: Record<string, unknown> = {};
     loader.getTranslation('es').subscribe((t) => (result = t as Record<string, unknown>));
 
-    http.expectOne('assets/i18n/es.json').flush({ portal: { app_name: 'Portal de emisión', title: 'Portal' } });
+    http.expectOne(`assets/i18n/${I18N_VERSION}/es.json`).flush({ portal: { app_name: 'Portal de emisión', title: 'Portal' } });
 
     expect(result).toEqual({ portal: { app_name: 'Portal de DoctorID', title: 'Portal' } });
   });
@@ -49,7 +60,7 @@ describe('PortalTranslateLoader', () => {
     let result: Record<string, unknown> = {};
     loader.getTranslation('en').subscribe((t) => (result = t as Record<string, unknown>));
 
-    http.expectOne('assets/i18n/en.json').flush({ 'issuanceInfo.title': 'Request your attestation' });
+    http.expectOne(`assets/i18n/${I18N_VERSION}/en.json`).flush({ 'issuanceInfo.title': 'Request your attestation' });
 
     expect(result).toEqual({ 'issuanceInfo.title': 'Request your attestation' });
   });
@@ -59,7 +70,7 @@ describe('PortalTranslateLoader', () => {
     let result: Record<string, unknown> = {};
     loader.getTranslation('ca').subscribe((t) => (result = t as Record<string, unknown>));
 
-    http.expectOne('assets/i18n/ca.json').flush(null, { status: 404, statusText: 'Not Found' });
+    http.expectOne(`assets/i18n/${I18N_VERSION}/ca.json`).flush(null, { status: 404, statusText: 'Not Found' });
 
     expect(result).toEqual({ 'issuanceInfo.title': 'Obté el teu DoctorID' });
   });

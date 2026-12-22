@@ -28,6 +28,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Texts and help (UX review CGCOM, point 4)**: Inicio adds to "Ten a mano" access to the email and the fingerprint, face or PIN of the device, says about 7 minutes, and no longer promises to present the attestation "desde el dispositivo que prefieras". Datos says where the data come from and that they cannot be changed here, shows "No consta" for an empty field, and the button names what it does ("Son correctos, crear mi {{type}}"). Final adds "Qué pasa ahora": saved, the organisation reviews the data and lets the holder know, then they can sign in. Correo, Datos and QR show the tenant's support contact at their foot (`StepHelpComponent`).
 - **The QR moves on by itself (UX review CGCOM, point 7)**: while the code is shown the QR asks the service every 4 seconds whether the wallet saved the attestation (`GET /journey/requests/{request_id}/saved`, added to `api/journey.openapi.yaml`) and goes on as "Ya lo he guardado" does when it did. The button stays, with the line "Cuando tu cartera lo guarde, seguiremos solos. Si no avanza, pulsa «Ya lo he guardado»."
 
+## [0.5.2] - 2026-12-21
+
+### Fixed
+
+- **EUD-408**: tras un despliegue con textos nuevos, quien ya había entrado en el portal veía claves de traducción, porque su navegador guardaba `assets/i18n/{idioma}.json` un año y lo combinaba con el código nuevo. Los textos se piden ahora a `assets/i18n/<versión>/{idioma}.json`, con una versión que es una huella de su contenido calculada al compilar (`npm run i18n:generate`, antes de cada build, test y `npm start`): unos textos nuevos tienen otra dirección. El despliegue de DEV, STG y PRO sube `assets/i18n/` con `Cache-Control: no-cache` y borra los `es.json` y `en.json` anteriores; los ficheros con hash en el nombre siguen con `public, max-age=31536000, immutable`. Un fichero de textos que no es JSON válido para la compilación.
+
 ## [0.5.1] - 2026-12-14
 
 ### Changed
