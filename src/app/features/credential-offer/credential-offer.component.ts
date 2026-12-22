@@ -17,7 +17,7 @@ import { markOpened, wasOpened } from './opened-addresses';
 /**
  * Paso QR (wireframes, QR; design.md §3.3 y AD-5). Estados de
  * `CredentialOfferService.status()`: generando, listo, sin QR y caducado (QR
- * atenuado y «Generar un código nuevo»). La cuenta atrás va hasta la
+ * atenuado y «Crear un código QR nuevo»). La cuenta atrás va hasta la
  * caducidad que da el servicio. La oferta la pide `OfferFlowService` al
  * entrar. La ruta la protege `journeyStepGuard`.
  *
@@ -25,7 +25,7 @@ import { markOpened, wasOpened } from './opened-addresses';
  * botón para terminar. En el móvil, abrir la cartera va antes del QR, sin
  * aviso. En el ordenador, antes del QR se elige dónde guardarla: «En mi
  * móvil» (el QR) o «En este ordenador» (abre la cartera aquí, sin aviso
- * aparte: la elección lo sustituye). Sin QR, abrir la cartera es el botón
+ * aparte: la elección lo sustituye, y pasa a «Sigue en tu cartera»). Sin QR, abrir la cartera es el botón
  * principal (prd.md FR-07).
  */
 @Component({
@@ -59,10 +59,26 @@ export class CredentialOfferComponent implements OnInit, OnDestroy {
   protected readonly withoutQr = computed(() => this.status() === 'ready-without-qr' || this.qrFailed());
   /** Ordenador: dónde guardarla. «choosing» es la pantalla de elegir; «phone», el QR; «computer», la cartera abierta aquí. */
   protected readonly choice = signal<'choosing' | 'phone' | 'computer'>('choosing');
+  /** The address «En este ordenador» opened in another tab. */
+  private readonly openedHere = signal<string | null>(null);
+  /**
+   * What the computer shows. «computer» lasts while the address opened here is the current one: if the portal renewed
+   * it, nobody had opened it (the other tab did not get to the wallet), so the choice comes back.
+   */
+  protected readonly place = computed(() =>
+    this.choice() === 'computer' && this.address() !== this.openedHere() ? 'choosing' : this.choice(),
+  );
+  /**
+   * «Sigue en…»: the service says the address was opened, or it was just opened with «En este ordenador», without
+   * waiting for the service to say so. Expired and not opened, the button for a new code is shown instead.
+   */
+  protected readonly waiting = computed(
+    () => this.opened() || (!this.mobile() && this.place() === 'computer' && this.status() !== 'expired'),
+  );
   /** It was opened with «En este ordenador» (another tab of this browser), not with the phone. */
   protected readonly openedByThisComputer = computed(() => {
     const url = this.address();
-    return this.opened() && !this.mobile() && url !== null && wasOpened(url);
+    return this.waiting() && !this.mobile() && url !== null && (this.place() === 'computer' || wasOpened(url));
   });
   /** The dialog «¿Empezar con otro código?» and what comes after it. `null`: closed. */
   protected readonly restart = signal<'code' | 'computer' | null>(null);
@@ -90,13 +106,13 @@ export class CredentialOfferComponent implements OnInit, OnDestroy {
   protected readonly saveFailed = signal(false);
 
   constructor() {
-    // The state changes by itself when the service says the address was opened (or a new code replaces it): focus
-    // moves to the new title, as with any other change of view.
-    let wasOpenedBefore = false;
+    // «Sigue en…» comes and goes by itself, when the service says the address was opened or a new code replaces it:
+    // focus moves to the new title, as with any other change of view.
+    let wasWaitingBefore = false;
     effect(() => {
-      const opened = this.opened();
-      if (opened !== wasOpenedBefore) {
-        wasOpenedBefore = opened;
+      const waiting = this.waiting();
+      if (waiting !== wasWaitingBefore) {
+        wasWaitingBefore = waiting;
         this.titleFocusPending = true;
       }
     });
@@ -199,18 +215,11 @@ export class CredentialOfferComponent implements OnInit, OnDestroy {
     this.choice.set('choosing');
   }
 
-  /** «En este ordenador»: the choice replaces the personal computer notice, so it opens the wallet at once. */
-  onChooseThisComputer(): void {
-    this.onOpenOnThisComputer();
-    // With an address already opened it first asks, and the choice stays until the holder confirms.
-    if (this.restart() === null) {
-      this.choice.set('computer');
-    }
-  }
-
   /**
-   * Opens the wallet in this computer (new tab). An address already opened is single use (UX CGCOM, punto 3): a
-   * new one is needed, and that voids what is open in the phone or in the other tab, so the holder confirms first.
+   * «En este ordenador», and the button without a QR: opens the wallet in this computer (new tab) at once, because
+   * the choice replaces the personal computer notice, and goes on to «Sigue en tu cartera». An address already
+   * opened is single use (UX CGCOM, punto 3): a new one is needed, and that voids what is open in the phone or in
+   * the other tab, so the holder confirms first and the view stays until then.
    */
   onOpenOnThisComputer(): void {
     const url = this.address();
@@ -218,11 +227,17 @@ export class CredentialOfferComponent implements OnInit, OnDestroy {
       return;
     }
     if (!wasOpened(url) && !this.opened()) {
-      markOpened(url);
+      this.showOpenedHere(url);
       this.openWallet(url);
       return;
     }
     this.restart.set('computer');
+  }
+
+  private showOpenedHere(url: string): void {
+    markOpened(url);
+    this.openedHere.set(url);
+    this.choice.set('computer');
   }
 
   /** «Algo ha fallado: empezar con otro código»: asks first, because it voids what is open elsewhere. */
@@ -235,7 +250,7 @@ export class CredentialOfferComponent implements OnInit, OnDestroy {
     this.restart.set(null);
   }
 
-  /** «Crear otro código»: only now is a new offer asked, as the holder (no `only_if_unopened`). */
+  /** «Crear un código QR nuevo»: only now is a new offer asked, as the holder (no `only_if_unopened`). */
   onConfirmRestart(): void {
     const then = this.restart();
     this.restart.set(null);
@@ -261,7 +276,7 @@ export class CredentialOfferComponent implements OnInit, OnDestroy {
     void this.flow.renew(this.requestId).then(() => {
       const fresh = this.address();
       if (tab && fresh && fresh !== url && isHttps(fresh)) {
-        markOpened(fresh);
+        this.showOpenedHere(fresh);
         tab.opener = null;
         tab.location.replace(fresh);
       } else {

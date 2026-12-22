@@ -338,7 +338,7 @@ describe('ErrorComponent', () => {
       ['not-entitled', 'No encontramos tus datos en el registro', 'Volver al inicio'],
       ['source-unavailable', 'Ahora no podemos comprobar tus datos', 'Volver a intentarlo'],
       ['issuance-failed', 'No hemos podido crear tu acreditación', 'Volver a intentarlo'],
-      ['onboarding-unavailable', 'No hemos podido preparar tu cartera', 'Pedir un código QR nuevo'],
+      ['onboarding-unavailable', 'No hemos podido preparar tu cartera', 'Crear un código QR nuevo'],
       ['request-saved', 'Esta acreditación ya está en tu cartera', 'Seguir con mis solicitudes'],
       ['session-expired', 'Tu sesión ha caducado', 'Empezar de nuevo'],
     ])('AC-03: %s shows the title «%s» and the action «%s»', (reason, title, action) => {
