@@ -247,13 +247,14 @@
   "alreadyIssued.titleSeveral": "Ya tienes tus acreditaciones",
   "alreadyIssued.titleOfType": "Ya tienes tu {{type}}",
   "alreadyIssued.titleOfTypeSeveral": "Ya tienes tus {{type}}",
-  "alreadyIssued.savedOn": "Lo guardaste el {{date}}. Está en tu cartera.",
-  "alreadyIssued.savedOnShort": "Lo guardaste el {{date}}.",
+  "alreadyIssued.savedOn": "Se guardó el {{date}}. Está en tu cartera.",
+  "alreadyIssued.savedOnShort": "Se guardó el {{date}}.",
   "alreadyIssued.inWallet": "Están en tu cartera.",
   "alreadyIssued.other": "¿Lo quieres también en otro móvil u ordenador?",
   "alreadyIssued.copy": "Guardarlo en otro equipo",
+  "alreadyIssued.exit": "Salir",
   "requests.issuedTitle": "Ya guardados en tu cartera",
-  "requests.issuedOn": "Lo guardaste el {{date}}.",
+  "requests.issuedOn": "Se guardó el {{date}}.",
   "verifyEmail.email.ofAnotherPerson": "Otra persona usa este correo en su cartera. Escribe un correo solo tuyo.",
   "error.not-entitled.copyHint": "Si entraste con tu acreditación, para guardar una copia tienes que identificarte con tu certificado o con tu DNIe."
 }

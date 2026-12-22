@@ -73,7 +73,9 @@ export function hasCurrentOffer(request: JourneyRequest, now: number = Date.now(
 
 /**
  * Ruta que corresponde al recorrido (design.md AD-8): sin solicitudes
- * obtenidas, Comprobación; sin correo verificado, Correo; con él, el QR de una
+ * obtenidas, Comprobación; sin correo verificado, Ya la tienes si todas las
+ * disponibles ya están emitidas y no se ha pedido un código (con el código
+ * pedido ya eligió guardar una copia), y si no, Correo; con él, el QR de una
  * solicitud con oferta vigente, los Datos de la única solicitud si es
  * disponible o, si no, Solicitudes.
  */
@@ -81,10 +83,10 @@ function screenUrl(journey: Journey): string[] {
   if (journey.step === 'identified') {
     return ['/', ENTITLEMENT_PATH];
   }
-  if (!isEmailVerified(journey)) {
-    return ['/', EMAIL_PATH];
-  }
   const requests = requestsOf(journey);
+  if (!isEmailVerified(journey)) {
+    return ['/', !journey.email_verification && onlyIssuedAvailable(requests) ? ALREADY_ISSUED_PATH : EMAIL_PATH];
+  }
   const withOffer = requests.find((request) => hasCurrentOffer(request));
   if (withOffer) {
     return qrUrl(withOffer.id);

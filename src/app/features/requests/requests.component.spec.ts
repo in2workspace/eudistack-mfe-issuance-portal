@@ -297,7 +297,7 @@ describe('RequestsComponent', () => {
       create([ISSUED, PENDING]);
 
       expect(issuedRows()[0].textContent).toContain('Colegio de Madrid');
-      expect(issuedRows()[0].textContent).toContain('Lo guardaste el 17/12/2026.');
+      expect(issuedRows()[0].textContent).toContain('Se guardó el 17/12/2026.');
       expect(issuedRows()[0].textContent).not.toContain('Pendiente');
     });
 

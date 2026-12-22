@@ -4,15 +4,16 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { JourneyApi, JourneyRequest } from '../../core/api/generated/journey';
+import { JourneyExitService } from '../../core/journey/journey-exit.service';
 import { JourneyNavigator, isIssuedCopy, isJourneyClosed } from '../../core/journey/journey-navigator';
 import { EMAIL_PATH } from '../../core/journey/journey-paths';
 import { StepHelpComponent } from '../../shared/components/step-help/step-help.component';
 
 /**
  * Ya la tienes: todas las solicitudes disponibles del titular ya se le emitieron y siguen vigentes. Dice cuándo la
- * guardó, ofrece abrir su cartera (la dirección de la configuración del tenant) y, si la quiere también en otro
- * móvil u ordenador, sigue el flujo normal con Correo, Datos y la oferta. Lee las solicitudes de `GET /journey`,
- * así que recargar la página no la pierde. La ruta la protege `journeyStepGuard`.
+ * guardó y, si la quiere también en otro móvil u ordenador, sigue el flujo normal con Correo, Datos y la oferta. Si
+ * no, «Salir» termina el recorrido sin preguntar, como Final cuando no queda nada pendiente. Lee las solicitudes de
+ * `GET /journey`, así que recargar la página no la pierde. La ruta la protege `journeyStepGuard`.
  */
 @Component({
   selector: 'app-already-issued',
@@ -24,6 +25,7 @@ export class AlreadyIssuedComponent implements OnInit {
   private readonly navigator = inject(JourneyNavigator);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  protected readonly journeyExit = inject(JourneyExitService);
 
   protected readonly loading = signal(true);
   protected readonly issued = signal<JourneyRequest[]>([]);
@@ -33,7 +35,6 @@ export class AlreadyIssuedComponent implements OnInit {
   protected readonly typeName = computed(
     () => this.issued().find((request) => request.attestation?.type_name)?.attestation?.type_name ?? null,
   );
-  /** Dirección de la cartera de la configuración del tenant; sin ella no hay botón. */
 
   ngOnInit(): void {
     this.journeyApi

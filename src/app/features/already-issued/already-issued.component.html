@@ -49,13 +49,24 @@
       }
 
       <p class="text-gray-600">{{ 'alreadyIssued.other' | translate }}</p>
-      <button
-        type="button"
-        (click)="onCopy()"
-        class="inline-flex h-10 items-center justify-center rounded-md bg-brand-secondary px-6 text-sm font-medium text-brand-secondary-contrast transition-colors hover:opacity-90"
-      >
-        {{ 'alreadyIssued.copy' | translate }}
-      </button>
+      <!-- Como en Final: la acción principal arriba y Salir debajo, del mismo ancho. -->
+      <div class="flex w-full max-w-xs flex-col items-stretch gap-3">
+        <button
+          type="button"
+          (click)="onCopy()"
+          class="inline-flex h-10 items-center justify-center rounded-md bg-brand-secondary px-6 text-sm font-medium text-brand-secondary-contrast transition-colors hover:opacity-90"
+        >
+          {{ 'alreadyIssued.copy' | translate }}
+        </button>
+        <button
+          type="button"
+          (click)="journeyExit.exit()"
+          [disabled]="journeyExit.exiting()"
+          class="inline-flex h-10 items-center justify-center rounded-md border border-gray-300 bg-white px-6 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50"
+        >
+          {{ 'alreadyIssued.exit' | translate }}
+        </button>
+      </div>
       <app-step-help class="w-full text-left" />
     }
   </div>

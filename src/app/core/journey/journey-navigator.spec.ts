@@ -81,6 +81,30 @@ describe('JourneyNavigator', () => {
       ).toEqual(['/', 'email']);
     });
 
+    it('every available request already issued and no code asked for: Ya la tienes, also when the holder comes back', () => {
+      const issued = request('r1', 'available', { issued_at: '2026-12-17T10:00:00Z' });
+      const journey: Journey = { state: 'in_progress', step: 'entitlement_confirmed', requests: [issued] };
+
+      expect(stepUrl(journey)).toEqual(['/', 'already-issued']);
+      expect(stepUrl({ ...journey, requests: [issued, request('r2', 'not_available')] })).toEqual(['/', 'already-issued']);
+    });
+
+    it('every available request already issued, with a code asked for: the holder already chose a copy, so Correo', () => {
+      const issued = request('r1', 'available', { issued_at: '2026-12-17T10:00:00Z' });
+
+      expect(
+        stepUrl({ state: 'in_progress', step: 'entitlement_confirmed', email_verification: verification(false), requests: [issued] }),
+      ).toEqual(['/', 'email']);
+    });
+
+    it('an issued request and a pending one, with the email not verified, goes to Correo', () => {
+      const issued = request('r1', 'available', { issued_at: '2026-12-17T10:00:00Z' });
+
+      expect(
+        stepUrl({ state: 'in_progress', step: 'entitlement_confirmed', requests: [issued, request('r2', 'available')] }),
+      ).toEqual(['/', 'email']);
+    });
+
     it('AC-02: with the email verified and a single request, available, goes to its Datos', () => {
       expect(stepUrl(verified([request('r1', 'available')]))).toEqual(['/', 'requests', 'r1', 'data']);
     });

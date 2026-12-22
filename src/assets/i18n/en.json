@@ -252,6 +252,7 @@
   "alreadyIssued.inWallet": "They are in your wallet.",
   "alreadyIssued.other": "Do you also want it on another phone or computer?",
   "alreadyIssued.copy": "Save it on another device",
+  "alreadyIssued.exit": "Exit",
   "requests.issuedTitle": "Already saved in your wallet",
   "requests.issuedOn": "You saved it on {{date}}.",
   "verifyEmail.email.ofAnotherPerson": "Another person uses this email in their wallet. Write an email that is only yours.",

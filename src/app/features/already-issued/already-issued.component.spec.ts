@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { WritableSignal, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -9,6 +10,7 @@ import { AlreadyIssuedComponent } from './already-issued.component';
 import { ApiProblemError } from '../../core/api/api-problem.error';
 import { Journey, JourneyApi, JourneyRequest, PortalConfig } from '../../core/api/generated/journey';
 import { PortalConfigService } from '../../core/config/portal-config.service';
+import { JourneyExitService } from '../../core/journey/journey-exit.service';
 import { JourneyNavigator } from '../../core/journey/journey-navigator';
 import { journeyStepGuard } from '../../core/journey/journey-step.guard';
 import { routes } from '../../app.routes';
@@ -35,10 +37,12 @@ describe('AlreadyIssuedComponent', () => {
   let navigate: jest.SpyInstance;
   let config: Partial<PortalConfig> | null;
   let toSessionExpired: jest.Mock;
+  let journeyExit: { exiting: WritableSignal<boolean>; exit: jest.Mock };
 
   beforeEach(() => {
     getJourney = jest.fn();
     toSessionExpired = jest.fn().mockResolvedValue(true);
+    journeyExit = { exiting: signal(false), exit: jest.fn() };
     config = { wallet_url: 'https://wallet.example.org', support: { email: 'soporte@example.org' } as PortalConfig['support'] };
     TestBed.configureTestingModule({
       imports: [AlreadyIssuedComponent, TranslateModule.forRoot()],
@@ -46,6 +50,7 @@ describe('AlreadyIssuedComponent', () => {
         provideRouter([]),
         { provide: JourneyApi, useValue: { getJourney } },
         { provide: JourneyNavigator, useValue: { toSessionExpired } },
+        { provide: JourneyExitService, useValue: journeyExit },
         { provide: PortalConfigService, useValue: { config: () => config } },
       ],
     });
@@ -87,7 +92,7 @@ describe('AlreadyIssuedComponent', () => {
     create();
 
     expect(element().querySelector('h1')?.textContent?.trim()).toBe('Ya tienes tu DoctorID');
-    expect(element().textContent).toContain('Lo guardaste el 17/12/2026. Está en tu cartera.');
+    expect(element().textContent).toContain('Se guardó el 17/12/2026. Está en tu cartera.');
     expect(element().textContent).toContain('¿Lo quieres también en otro móvil u ordenador?');
   });
 
@@ -113,6 +118,26 @@ describe('AlreadyIssuedComponent', () => {
     expect(navigate).toHaveBeenCalledWith(['/', 'email']);
   });
 
+  it('Salir ends the journey at once: nothing is pending, so it does not ask', () => {
+    create();
+
+    button('Salir')!.click();
+    fixture.detectChanges();
+
+    expect(journeyExit.exit).toHaveBeenCalledTimes(1);
+    expect(element().querySelector('[role="dialog"]')).toBeNull();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('Salir is disabled while the journey is being closed', () => {
+    create();
+
+    journeyExit.exiting.set(true);
+    fixture.detectChanges();
+
+    expect((button('Salir') as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it('several issued requests: lists each one with its date, and the issued group only', () => {
     create([
       { ...ISSUED, id: 'r1', organization: 'Colegio de Madrid', display_identifier: '28/123456' },
@@ -123,7 +148,7 @@ describe('AlreadyIssuedComponent', () => {
     const rows = Array.from(element().querySelectorAll('[data-testid="issued-request"]'));
     expect(rows).toHaveLength(2);
     expect(rows[1].textContent).toContain('Colegio de Toledo');
-    expect(rows[1].textContent).toContain('Lo guardaste el 10/12/2026.');
+    expect(rows[1].textContent).toContain('Se guardó el 10/12/2026.');
   });
 
   it('GET /journey with a closed journey goes to the expired session', () => {
