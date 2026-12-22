@@ -1,26 +1,49 @@
-import { DestroyRef, Injectable, InjectionToken, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, InjectionToken, computed, inject, signal } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 
-/**
- * Móvil para la pantalla QR (design.md AD-5): ancho menor de 768 px y
- * puntero táctil, no el agente de usuario. Una ventana estrecha con ratón o
- * una tableta ancha usan la disposición de ordenador (ac.md EC-08).
- */
-export const MOBILE_LAYOUT_QUERY = '(max-width: 767.98px) and (pointer: coarse)';
+/** What the holder has in hand. Decides the QR screen layout and the place texts. */
+export type DeviceKind = 'phone' | 'tablet' | 'computer';
 
-/** Si el titular está en un móvil, y sigue los cambios (girar la pantalla, cambiar de ventana). */
+/** Touch pointer: a phone or a tablet. A mouse or a trackpad is a computer. */
+export const TOUCH_QUERY = '(pointer: coarse)';
+
+/**
+ * A touch screen whose short side is under this size is a phone. The short
+ * side does not change when the phone turns sideways, as the window width does.
+ */
+export const PHONE_MAX_SHORT_SIDE_PX = 600;
+
+/**
+ * Phone, tablet or computer, from the pointer and the screen size, not from
+ * the user agent or the window width. A phone turned sideways stays a phone; a
+ * narrow window with a mouse stays a computer. An unknown screen size on a
+ * touch device counts as a tablet.
+ */
+export function deviceKind(touch: boolean, screen: { width: number; height: number } | undefined): DeviceKind {
+  if (!touch) {
+    return 'computer';
+  }
+  const shortSide = Math.min(screen?.width ?? 0, screen?.height ?? 0);
+  return shortSide > 0 && shortSide < PHONE_MAX_SHORT_SIDE_PX ? 'phone' : 'tablet';
+}
+
+/** The device of the holder; follows the pointer changes (a tablet with a keyboard). */
 @Injectable({ providedIn: 'root' })
 export class MobileLayout {
-  private readonly _mobile = signal(false);
-  readonly mobile = this._mobile.asReadonly();
+  private readonly _device = signal<DeviceKind>('computer');
+  readonly device = this._device.asReadonly();
+  /** Phone layout: open the wallet first, on this same phone. */
+  readonly mobile = computed(() => this._device() === 'phone');
 
   constructor() {
-    const media = inject(DOCUMENT).defaultView?.matchMedia?.(MOBILE_LAYOUT_QUERY);
-    if (!media) {
+    const view = inject(DOCUMENT).defaultView;
+    const media = view?.matchMedia?.(TOUCH_QUERY);
+    if (!view || !media) {
       return;
     }
-    this._mobile.set(media.matches);
-    const onChange = (event: MediaQueryListEvent): void => this._mobile.set(event.matches);
+    const update = (touch: boolean): void => this._device.set(deviceKind(touch, view.screen));
+    update(media.matches);
+    const onChange = (event: MediaQueryListEvent): void => update(event.matches);
     media.addEventListener('change', onChange);
     inject(DestroyRef).onDestroy(() => media.removeEventListener('change', onChange));
   }

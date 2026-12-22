@@ -187,29 +187,40 @@ describe('ErrorComponent', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/', 'requests']);
   });
 
-  it('AC-10: not-entitled shows the tenant support email only, without phone or schedule', () => {
-    const support = show('not-entitled').querySelector('[data-testid="error-support"]');
+  it('UX CGCOM: not-entitled offers to sign in again with another certificate and shows the tenant help', async () => {
+    const element = show('not-entitled');
 
-    expect(support?.textContent).toContain('error.support.email');
-    expect(support?.textContent).not.toContain('error.support.phone');
-    expect(support?.textContent).not.toContain('error.support.schedule');
-    expect(support?.querySelectorAll('li')).toHaveLength(1);
+    expect(element.querySelector('[data-testid="other-certificate"]')).not.toBeNull();
+    expect(element.querySelector('[data-testid="step-help"]')).not.toBeNull();
+    const signInAgain = Array.from(element.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('otherCertificate.action'),
+    )!;
+    signInAgain.click();
+    await fixture.whenStable();
+
+    expect(session.restartLogin).toHaveBeenCalled();
   });
 
-  it('AC-10: no support box when the tenant has phone and schedule but no email', () => {
-    config.set(configWith({ phone: '900 000 000', schedule: 'L-V 9-18' }));
-
-    expect(show('not-entitled').querySelector('[data-testid="error-support"]')).toBeNull();
-  });
-
-  it('AC-10: no support box when the tenant has no support contact', () => {
+  it('AC-10: no help line when the tenant has no support contact', () => {
     config.set(configWith({}));
 
-    expect(show('not-entitled').querySelector('[data-testid="error-support"]')).toBeNull();
+    expect(show('not-entitled').querySelector('[data-testid="step-help"]')).toBeNull();
   });
 
-  it.each(ERROR_REASONS.filter((reason) => reason !== 'not-entitled'))('AC-10: %s does not show the support box', (reason) => {
-    expect(show(reason).querySelector('[data-testid="error-support"]')).toBeNull();
+  it.each(ERROR_REASONS.filter((reason) => reason !== 'not-entitled'))(
+    'AC-10: %s shows neither the help line nor the other certificate',
+    (reason) => {
+      const element = show(reason);
+
+      expect(element.querySelector('[data-testid="step-help"]')).toBeNull();
+      expect(element.querySelector('[data-testid="other-certificate"]')).toBeNull();
+    },
+  );
+
+  it('UX CGCOM: the main action uses the brand colour of the tenant', () => {
+    show('not-entitled');
+
+    expect(actionButton().className).toContain('bg-brand-secondary');
   });
 
   it.each(ERROR_REASONS)('AC-10: %s shows no code, status or system name', (reason) => {
@@ -324,11 +335,11 @@ describe('ErrorComponent', () => {
     it.each<[ErrorReason, string, string]>([
       ['config-unavailable', 'Ahora no se puede continuar', 'Volver a intentarlo'],
       ['identification-failed', 'No se ha completado la identificación', 'Volver a intentarlo'],
-      ['not-entitled', 'No constas con derecho a esta atestación', 'Volver al inicio'],
+      ['not-entitled', 'No encontramos tus datos en el registro', 'Volver al inicio'],
       ['source-unavailable', 'Ahora no podemos comprobar tus datos', 'Volver a intentarlo'],
-      ['issuance-failed', 'No hemos podido generar tu atestación', 'Volver a intentarlo'],
-      ['onboarding-unavailable', 'No hemos podido preparar tu alta en la cartera', 'Generar un código nuevo'],
-      ['request-saved', 'Esta atestación ya está en tu cartera', 'Seguir con mis solicitudes'],
+      ['issuance-failed', 'No hemos podido crear tu acreditación', 'Volver a intentarlo'],
+      ['onboarding-unavailable', 'No hemos podido preparar tu cartera', 'Crear un código QR nuevo'],
+      ['request-saved', 'Esta acreditación ya está en tu cartera', 'Seguir con mis solicitudes'],
       ['session-expired', 'Tu sesión ha caducado', 'Empezar de nuevo'],
     ])('AC-03: %s shows the title «%s» and the action «%s»', (reason, title, action) => {
       useLanguage('es');
@@ -342,7 +353,7 @@ describe('ErrorComponent', () => {
     it('AC-06: onboarding-unavailable says no attestation has been issued', () => {
       useLanguage('es');
 
-      expect(textOf(show('onboarding-unavailable'), 'p')).toContain('No se ha emitido ninguna atestación');
+      expect(textOf(show('onboarding-unavailable'), 'p')).toContain('Tu acreditación aún no está creada');
     });
 
     it('AC-08: request-saved says there is nothing else to do with that request', () => {
@@ -351,10 +362,10 @@ describe('ErrorComponent', () => {
       expect(textOf(show('request-saved'), 'p')).toContain('No tienes que hacer nada más con esta solicitud');
     });
 
-    it('AC-10: not-entitled shows the tenant support email in the text, not the phone or schedule', () => {
+    it('AC-10: not-entitled shows the tenant support email, never the phone or the schedule (0.5.1)', () => {
       useLanguage('es');
 
-      const support = show('not-entitled').querySelector('[data-testid="error-support"]')?.textContent ?? '';
+      const support = show('not-entitled').querySelector('[data-testid="step-help"]')?.textContent ?? '';
 
       expect(support).toContain('soporte@cgcom.example');
       expect(support).not.toContain('900 000 000');
@@ -369,7 +380,7 @@ describe('ErrorComponent', () => {
 
         expect(text.trim().length).toBeGreaterThan(0);
         expect(text).not.toMatch(
-          /\b[45]\d{2}\b|journey_closed|step_not_allowed|offer_not_renewable|onboarding_unavailable|config_unavailable|not_entitled|issuance_(rejected|unavailable)|authentic_source|Verifier|Wallet Unit Service|GET \/|POST \/|Problem|error\.|\{\{/,
+          /\b[45]\d{2}\b|journey_closed|step_not_allowed|offer_not_renewable|onboarding_unavailable|config_unavailable|not_entitled|issuance_(rejected|unavailable)|authentic_source|Verifier|Wallet Unit Service|GET \/|POST \/|\bProblem\b|error\.|\{\{/,
         );
       });
     });

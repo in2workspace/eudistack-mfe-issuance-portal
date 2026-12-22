@@ -12,6 +12,7 @@ import { REQUESTS_PATH, REQUEST_ID_PARAM, qrUrl } from '../../../core/journey/jo
 import { StepBackService } from '../../../shared/components/step-indicator/step-back.service';
 import { SESSION_ACTIONS } from '../../../core/session/session-actions';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
+import { StepHelpComponent } from '../../../shared/components/step-help/step-help.component';
 import { StepIndicatorComponent } from '../../../shared/components/step-indicator/step-indicator.component';
 
 /**
@@ -24,7 +25,7 @@ import { StepIndicatorComponent } from '../../../shared/components/step-indicato
  */
 @Component({
   selector: 'app-user-data',
-  imports: [TranslatePipe, ConfirmDialogComponent, StepIndicatorComponent],
+  imports: [TranslatePipe, ConfirmDialogComponent, StepIndicatorComponent, StepHelpComponent],
   templateUrl: './user-data.component.html',
 })
 export class UserDataComponent implements OnInit {
@@ -127,9 +128,9 @@ export class UserDataComponent implements OnInit {
     void this.router.navigate(['/', REQUESTS_PATH]);
   }
 
-  /** «Salir» del aviso: termina el recorrido como Cancelar, sin pedir confirmación. */
+  /** «Salir» del aviso: termina el recorrido como Cancelar, con la misma confirmación (UX CGCOM, punto 2). */
   protected onExit(): void {
-    this.onConfirmCancel();
+    this.cancelOpen.set(true);
   }
 
   protected onCancel(): void {

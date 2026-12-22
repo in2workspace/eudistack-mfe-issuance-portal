@@ -40,6 +40,7 @@ import { StepBackService } from '../../../shared/components/step-indicator/step-
 import { CodeInputComponent } from '../../../shared/components/code-input/code-input.component';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { injectCountdown } from '../../../shared/countdown';
+import { StepHelpComponent } from '../../../shared/components/step-help/step-help.component';
 import { StepIndicatorComponent } from '../../../shared/components/step-indicator/step-indicator.component';
 
 /** Mensaje bajo las casillas del código, anunciado en una región `aria-live="polite"`. */
@@ -87,7 +88,7 @@ function trimmedEmail(control: AbstractControl<string>): ValidationErrors | null
  */
 @Component({
   selector: 'app-verify-email',
-  imports: [ReactiveFormsModule, TranslatePipe, CodeInputComponent, ConfirmDialogComponent, StepIndicatorComponent],
+  imports: [ReactiveFormsModule, TranslatePipe, CodeInputComponent, ConfirmDialogComponent, StepIndicatorComponent, StepHelpComponent],
   templateUrl: './verify-email.component.html',
 })
 export class VerifyEmailComponent implements OnInit {

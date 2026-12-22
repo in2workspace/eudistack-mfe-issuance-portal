@@ -42,6 +42,18 @@
           </ul>
         }
 
+        @if (saved().length > 0) {
+          <!-- UX CGCOM, punto 4: qué falta para poder usarla. -->
+          <section aria-labelledby="done-next" class="rounded-lg bg-gray-50 p-4" data-testid="next-steps">
+            <h2 id="done-next" class="mb-2 text-lg font-semibold text-gray-900">{{ 'done.next.title' | translate }}</h2>
+            <ol class="list-decimal space-y-1 pl-5 text-gray-700">
+              <li>{{ 'done.next.saved' | translate }}</li>
+              <li>{{ 'done.next.review' | translate }}</li>
+              <li>{{ 'done.next.access' | translate }}</li>
+            </ol>
+          </section>
+        }
+
         @if (problems().length > 0) {
           <section aria-labelledby="done-problems">
             <h2 id="done-problems" class="mb-2 text-lg font-semibold text-gray-900">{{ 'done.problems' | translate }}</h2>
@@ -96,3 +108,13 @@
     </div>
   </div>
 </div>
+
+<app-confirm-dialog
+  [open]="exitOpen()"
+  [title]="'userData.cancelDialog.title' | translate"
+  [description]="['userData.cancelDialog.description' | translate]"
+  [dismissLabel]="'userData.cancelDialog.keepGoing' | translate"
+  [confirmLabel]="'userData.cancelDialog.confirm' | translate"
+  (dismissed)="onKeepGoing()"
+  (confirmed)="onConfirmExit()"
+/>

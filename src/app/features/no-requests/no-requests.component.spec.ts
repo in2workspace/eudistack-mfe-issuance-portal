@@ -49,30 +49,26 @@ describe('NoRequestsComponent', () => {
 
   const element = (): HTMLElement => fixture.nativeElement as HTMLElement;
 
-  it('AC-03: says the holder has no request yet and whom to ask for it, with the support of the tenant', () => {
+  it('AC-03: says the holder has no request yet and who asks for it, with the help of the tenant at the foot', () => {
     expect(element().querySelector('h1')?.textContent).toBe('Todavía no tienes ninguna solicitud');
-    expect(element().textContent).toContain('Pídela a tu organización o escribe al soporte:');
-    expect(element().textContent).toContain('soporte@example.org');
+    expect(element().textContent).toContain('Tu organización tiene que pedir tu acreditación.');
+    const help = element().querySelector('[data-testid="step-help"]')?.textContent ?? '';
+    expect(help).toContain('soporte@example.org');
+    expect(help).not.toContain('900 000 000');
+    expect(help).not.toContain('L-V 9-18');
   });
 
-  it('shows only the email of the support, without its phone or schedule', () => {
-    expect(element().querySelectorAll('[data-testid="no-requests-contact"] li')).toHaveLength(1);
-    expect(element().querySelector('[data-testid="no-requests-contact"] li')?.textContent).toContain('soporte@example.org');
-    expect(element().textContent).not.toContain('900 000 000');
-    expect(element().textContent).not.toContain('L-V 9-18');
+  it('shows the screen with no help line when the tenant gives no support email', () => {
+    support = {};
+    fixture = TestBed.createComponent(NoRequestsComponent);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="step-help"]')).toBeNull();
   });
 
-  it.each([{}, { phone: '900 000 000', schedule: 'L-V 9-18' }])(
-    'shows the screen without the contact block when the tenant has no support email (%o)',
-    (withoutEmail) => {
-      support = withoutEmail;
-      fixture = TestBed.createComponent(NoRequestsComponent);
-      fixture.detectChanges();
-
-      expect(element().querySelector('[data-testid="no-requests-contact"]')).toBeNull();
-      expect(element().querySelector('h1')?.textContent).toBe('Todavía no tienes ninguna solicitud');
-    },
-  );
+  it('UX CGCOM: «Volver al inicio» uses the brand colour of the tenant', () => {
+    expect(element().querySelector('button')?.className).toContain('bg-brand-secondary');
+  });
 
   it('FR-18, AC-03: «Volver al inicio» forgets what was in memory and goes to Inicio', () => {
     Array.from(element().querySelectorAll('button'))
@@ -94,7 +90,7 @@ describe('NoRequestsComponent', () => {
   it.each(['es', 'en'])('has every Sin solicitudes text in %s', (lang) => {
     const texts = catalog(lang);
 
-    for (const key of ['title', 'description', 'contact', 'home']) {
+    for (const key of ['title', 'description', 'home']) {
       expect(texts[`noRequests.${key}`]).toBeTruthy();
     }
   });

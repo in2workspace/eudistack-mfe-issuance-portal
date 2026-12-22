@@ -66,7 +66,7 @@
             @if (sendProblem() === 'noMoreCodes') {
               <button
                 type="button"
-                (click)="onWithdraw()"
+                (click)="onCancel()"
                 [disabled]="withdrawing()"
                 class="inline-flex items-center justify-center rounded-md text-sm font-medium h-10 px-4 bg-brand-secondary hover:opacity-90 text-brand-secondary-contrast transition-colors disabled:opacity-50"
               >
@@ -156,7 +156,7 @@
           <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
             <button
               type="button"
-              (click)="onWithdraw()"
+              (click)="onCancel()"
               [disabled]="withdrawing()"
               class="inline-flex items-center justify-center rounded-md text-sm font-medium h-10 px-4 bg-brand-secondary hover:opacity-90 text-brand-secondary-contrast transition-colors disabled:opacity-50"
             >
@@ -165,6 +165,7 @@
           </div>
         }
       }
+      <app-step-help />
     </div>
   </div>
 </div>

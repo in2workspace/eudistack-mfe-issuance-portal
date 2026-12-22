@@ -331,12 +331,20 @@ paths:
         again. If the address delivered has not expired yet, it answers 409 `step_not_allowed` and the current
         offer keeps working. If the offer can no longer be renewed, the request becomes `saved` (409
         `request_saved`) and the journey goes on.
+
+        The new offer voids the previous one at the issuance API at once, even while the holder is creating the
+        wallet on the phone. So the interface never asks for it blindly. With `only_if_unopened` true, which the
+        interface sets when it renews the QR by itself, the service first withdraws the onboarding ticket and only
+        when nobody opened it, and nobody can any more, asks the issuance API. In any other case nothing is renewed
+        and it answers 409 `offer_not_renewed`: the ticket was opened or could not be withdrawn, the tenant has no
+        onboarding tickets (no signal says whether it was opened), or the request has no ticket id (an offer from
+        before it was kept). Without `only_if_unopened` (default false) the holder asked, and nothing changes.
       security: [{ idpAccessToken: [] }]
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/RequestReference" }
+            schema: { $ref: "#/components/schemas/NewOfferRequest" }
       responses:
         "200":
           description: New offer ready.
@@ -355,6 +363,8 @@ paths:
             - `type` `request_saved`: the issuance process of the request is no longer a draft (the holder
               collected the attestation, or it was withdrawn or revoked). The request becomes `saved`, no other
               issuance is requested for it and the journey goes on with the other requests.
+            - `type` `offer_not_renewed`: only with `only_if_unopened` true. Nothing was renewed and the previous
+              offer is unchanged (see the description of the operation).
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
@@ -372,6 +382,52 @@ paths:
               schema: { $ref: "#/components/schemas/Problem" }
 
   /journey/requests/{request_id}/saved:
+    get:
+      tags: [Journey]
+      operationId: checkRequestSaved
+      summary: Whether the attestation of a request is saved
+      description: |
+        UX review for CGCOM, point 7 (pending approval). The QR asks it every few seconds. While the request is not
+        saved, the service asks the issuance API for the process status; when the wallet has accepted the attestation
+        (`ISSUED` or `VALID`) the request becomes `saved`, as if the holder had declared it. Counts as journey
+        activity.
+
+        It also says whether the holder opened the onboarding address, in the phone or in this computer (`opened`).
+        The service asks the Wallet Unit Service and remembers it in the journey once seen. If the Wallet Unit
+        Service cannot answer, or the tenant has no onboarding tickets, `opened` is false: the check never fails
+        because of it.
+      security: [{ idpAccessToken: [] }]
+      parameters:
+        - name: request_id
+          in: path
+          required: true
+          schema: { type: string, maxLength: 64 }
+          description: Identifier of the request in the journey.
+      responses:
+        "200":
+          description: Whether the request is saved and whether its onboarding address was opened.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [saved, opened]
+                properties:
+                  saved: { type: boolean }
+                  opened:
+                    type: boolean
+                    description: The onboarding address was opened. It stays true until a new offer is given.
+        "400":
+          description: "`type` `bad_request`: malformed `request_id`."
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "409":
+          description: "`type` `step_not_allowed`: `request_id` is not a request of the journey or has no process."
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "410": { $ref: "#/components/responses/JourneyClosed" }
     post:
       tags: [Journey]
       operationId: declareRequestSaved
@@ -536,6 +592,21 @@ components:
           type: string
           maxLength: 64
           description: Identifier of the request in the journey, as the journey returns it.
+
+    NewOfferRequest:
+      type: object
+      required: [request_id]
+      properties:
+        request_id:
+          type: string
+          maxLength: 64
+          description: Identifier of the request in the journey, as the journey returns it.
+        only_if_unopened:
+          type: boolean
+          default: false
+          description: |
+            `true` when the interface renews the QR by itself: the offer is renewed only if nobody opened the
+            onboarding ticket, otherwise 409 `offer_not_renewed`. `false` or absent when the holder asked.
 
     JourneyRequest:
       type: object

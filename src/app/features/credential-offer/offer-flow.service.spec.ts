@@ -9,7 +9,7 @@ import { JourneyIssuanceStore } from '../../core/journey/journey-issuance.store'
 import { JourneyNavigator } from '../../core/journey/journey-navigator';
 import { SESSION_ACTIONS } from '../../core/session/session-actions';
 import { CredentialOfferService } from './credential-offer.service';
-import { OfferFlowService } from './offer-flow.service';
+import { MAX_AUTO_RENEWALS, OfferFlowService } from './offer-flow.service';
 
 const WALLET = 'https://wallet.sandbox.dev.eudistack.net';
 const OFFER_URI = 'https://sandbox.dev.eudistack.net/issuer/credential-offer/abc';
@@ -44,7 +44,13 @@ class HostComponent {
 }
 
 describe('OfferFlowService', () => {
-  let journeyApi: { getJourney: jest.Mock; confirmAndIssue: jest.Mock; newOffer: jest.Mock; declareRequestSaved: jest.Mock };
+  let journeyApi: {
+    getJourney: jest.Mock;
+    confirmAndIssue: jest.Mock;
+    newOffer: jest.Mock;
+    declareRequestSaved: jest.Mock;
+    checkRequestSaved: jest.Mock;
+  };
   let discardTokens: jest.Mock;
   let toSessionExpired: jest.Mock;
   let navigate: jest.SpyInstance;
@@ -54,7 +60,13 @@ describe('OfferFlowService', () => {
 
   beforeEach(() => {
     walletUrl = WALLET;
-    journeyApi = { getJourney: jest.fn(), confirmAndIssue: jest.fn(), newOffer: jest.fn(), declareRequestSaved: jest.fn() };
+    journeyApi = {
+      getJourney: jest.fn(),
+      confirmAndIssue: jest.fn(),
+      newOffer: jest.fn(),
+      declareRequestSaved: jest.fn(),
+      checkRequestSaved: jest.fn(),
+    };
     discardTokens = jest.fn();
     toSessionExpired = jest.fn().mockResolvedValue(true);
     TestBed.configureTestingModule({
@@ -464,6 +476,223 @@ describe('OfferFlowService', () => {
       await flow().enter(RID);
 
       expect(navigate).toHaveBeenCalledWith(['/']);
+    });
+  });
+
+  describe('the QR was opened, and renewing it by itself', () => {
+    /** A flow that already presents the onboarding address of the request, as after the confirmation. */
+    async function presenting(offer: Offer = ticketOffer()): Promise<OfferFlowService> {
+      store.requestConfirmation(RID);
+      journeyApi.confirmAndIssue.mockReturnValue(of(offer));
+      const f = flow();
+      await f.enter(RID);
+      journeyApi.newOffer.mockReset();
+      return f;
+    }
+
+    describe('GET saved says it was opened', () => {
+      it('opened is false until the service says it, and the check says not saved', async () => {
+        const f = await presenting();
+        journeyApi.checkRequestSaved.mockReturnValue(of({ saved: false, opened: false }));
+
+        expect(await f.checkSaved(RID)).toBe(false);
+
+        expect(f.opened()).toBe(false);
+        expect(navigate).not.toHaveBeenCalled();
+      });
+
+      it('opened turns true, and stays true when a later answer does not say it', async () => {
+        const f = await presenting();
+        journeyApi.checkRequestSaved.mockReturnValue(of({ saved: false, opened: true }));
+        await f.checkSaved(RID);
+        expect(f.opened()).toBe(true);
+
+        journeyApi.checkRequestSaved.mockReturnValue(of({ saved: false, opened: false }));
+        await f.checkSaved(RID);
+
+        expect(f.opened()).toBe(true);
+        expect(f.autoRenews()).toBe(false);
+      });
+
+      it('a failure of the check is only «not yet»', async () => {
+        const f = await presenting();
+        journeyApi.checkRequestSaved.mockReturnValue(problem('service_unavailable', 503));
+
+        expect(await f.checkSaved(RID)).toBe(false);
+        expect(f.opened()).toBe(false);
+      });
+
+      it('a new address clears it: only a new offer does', async () => {
+        const f = await presenting();
+        journeyApi.checkRequestSaved.mockReturnValue(of({ saved: false, opened: true }));
+        await f.checkSaved(RID);
+        journeyApi.newOffer.mockReturnValue(of(ticketOffer('Other')));
+        presenter.reset();
+        presenter.present({ url: `${WALLET}/t/old`, expiresAt: Date.now() - 1 });
+
+        await f.newCode(RID);
+
+        expect(f.opened()).toBe(false);
+        expect(presenter.address()?.url).toBe(`${WALLET}/t/Other`);
+      });
+
+      it('saved goes on to Solicitudes as before, with opened or not', async () => {
+        const f = await presenting();
+        journeyApi.checkRequestSaved.mockReturnValue(of({ saved: true, opened: true }));
+        journeyApi.getJourney.mockReturnValue(journey([other]));
+
+        expect(await f.checkSaved(RID)).toBe(true);
+
+        expect(navigate).toHaveBeenCalledWith(['/', 'requests']);
+      });
+    });
+
+    describe('autoRenew', () => {
+      it('asks for the new offer only if unopened, with no loading state and no pending call', async () => {
+        const f = await presenting();
+        const states: string[] = [];
+        journeyApi.newOffer.mockImplementation(() => {
+          states.push(presenter.status());
+          return of(ticketOffer('Fresh'));
+        });
+
+        await f.autoRenew(RID);
+
+        expect(journeyApi.newOffer).toHaveBeenCalledWith({ request_id: RID, only_if_unopened: true });
+        expect(states).toEqual(['ready']);
+        expect(presenter.status()).toBe('ready');
+        expect(presenter.address()?.url).toBe(`${WALLET}/t/Fresh`);
+        expect(store.pending()).toBeNull();
+        expect(navigate).not.toHaveBeenCalled();
+        expect(f.opened()).toBe(false);
+      });
+
+      it('never asks once it was opened', async () => {
+        const f = await presenting();
+        journeyApi.checkRequestSaved.mockReturnValue(of({ saved: false, opened: true }));
+        await f.checkSaved(RID);
+
+        await f.autoRenew(RID);
+
+        expect(journeyApi.newOffer).not.toHaveBeenCalled();
+      });
+
+      it('never asks in a tenant without onboarding tickets: nothing says whether it was opened', async () => {
+        const f = await presenting(plainOffer());
+
+        await f.autoRenew(RID);
+
+        expect(journeyApi.newOffer).not.toHaveBeenCalled();
+        expect(f.autoRenews()).toBe(false);
+      });
+
+      it('says it renews itself while it can: onboarding address, not opened', async () => {
+        const f = await presenting();
+
+        expect(f.autoRenews()).toBe(true);
+      });
+
+      it('offer_not_renewed does nothing: same address, no error screen, no navigation, one attempt per address', async () => {
+        const f = await presenting();
+        const before = presenter.address();
+        journeyApi.newOffer.mockReturnValue(problem('offer_not_renewed', 409));
+
+        await f.autoRenew(RID);
+        await f.autoRenew(RID);
+
+        expect(journeyApi.newOffer).toHaveBeenCalledTimes(1);
+        expect(presenter.address()).toBe(before);
+        expect(presenter.status()).toBe('ready');
+        expect(navigate).not.toHaveBeenCalled();
+        expect(store.pending()).toBeNull();
+      });
+
+      it.each([
+        ['issuance_unavailable', 503],
+        ['issuance_rejected', 502],
+        [NETWORK_ERROR, 0],
+        ['step_not_allowed', 409],
+      ])('%s does nothing here: the QR keeps its countdown', async (type, status) => {
+        const f = await presenting();
+        const before = presenter.address();
+        journeyApi.newOffer.mockReturnValue(problem(type, status));
+
+        await expect(f.autoRenew(RID)).resolves.toBeUndefined();
+
+        expect(presenter.address()).toBe(before);
+        expect(navigate).not.toHaveBeenCalled();
+        expect(store.pending()).toBeNull();
+      });
+
+      it('does not ask twice at the same time', async () => {
+        const f = await presenting();
+        const answer = new Subject<Offer>();
+        journeyApi.newOffer.mockReturnValue(answer);
+
+        const first = f.autoRenew(RID);
+        await f.autoRenew(RID);
+        answer.next(ticketOffer('Fresh'));
+        answer.complete();
+        await first;
+
+        expect(journeyApi.newOffer).toHaveBeenCalledTimes(1);
+      });
+
+      it('stops after six renewals in a row, and the line stops saying it renews itself', async () => {
+        const f = await presenting();
+        let n = 0;
+        journeyApi.newOffer.mockImplementation(() => of(ticketOffer(`Fresh${++n}`)));
+
+        for (let i = 0; i < MAX_AUTO_RENEWALS + 2; i++) {
+          await f.autoRenew(RID);
+        }
+
+        expect(journeyApi.newOffer).toHaveBeenCalledTimes(MAX_AUTO_RENEWALS);
+        expect(MAX_AUTO_RENEWALS).toBe(6);
+        expect(f.autoRenews()).toBe(false);
+        expect(presenter.address()?.url).toBe(`${WALLET}/t/Fresh6`);
+        expect(presenter.status()).toBe('ready');
+      });
+
+      it('a code the holder asked for starts the count again', async () => {
+        const f = await presenting();
+        let n = 0;
+        journeyApi.newOffer.mockImplementation(() => of(ticketOffer(`Fresh${++n}`)));
+        for (let i = 0; i < MAX_AUTO_RENEWALS; i++) {
+          await f.autoRenew(RID);
+        }
+        expect(f.autoRenews()).toBe(false);
+        presenter.reset();
+        presenter.present({ url: `${WALLET}/t/gone`, expiresAt: Date.now() - 1 });
+        journeyApi.newOffer.mockClear();
+
+        await f.newCode(RID);
+
+        expect(journeyApi.newOffer).toHaveBeenCalledWith({ request_id: RID });
+        expect(f.autoRenews()).toBe(true);
+      });
+
+      it('does nothing once the holder has left QR', async () => {
+        const fixture = TestBed.createComponent(HostComponent);
+        const f = fixture.componentInstance.flow;
+        store.requestConfirmation(RID);
+        journeyApi.confirmAndIssue.mockReturnValue(of(ticketOffer()));
+        await f.enter(RID);
+        fixture.destroy();
+
+        await f.autoRenew(RID);
+
+        expect(journeyApi.newOffer).not.toHaveBeenCalled();
+      });
+
+      it('the holder asking is today\'s call, without only_if_unopened', async () => {
+        const f = await presenting();
+        journeyApi.newOffer.mockReturnValue(of(ticketOffer('Mine')));
+
+        await f.renew(RID);
+
+        expect(journeyApi.newOffer).toHaveBeenCalledWith({ request_id: RID });
+      });
     });
   });
 

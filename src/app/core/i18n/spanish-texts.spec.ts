@@ -17,7 +17,7 @@ describe('Spanish texts (AD-12, AC-12)', () => {
     expect(values(es).length).toBeGreaterThan(100);
   });
 
-  it.each(['wallet', 'móvil'])('no value of es.json contains «%s», in any case', (word) => {
+  it.each(['wallet'])('no value of es.json contains «%s», in any case', (word) => {
     const found = values(es)
       .filter(([, value]) => value.toLowerCase().includes(word))
       .map(([key]) => key);
