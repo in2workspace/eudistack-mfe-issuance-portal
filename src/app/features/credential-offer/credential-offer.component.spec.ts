@@ -243,15 +243,85 @@ describe('CredentialOfferComponent', () => {
       expect(buttonWith(element, 'Elegir otro dispositivo')).toBeDefined();
     });
 
-    it('«En este ordenador» opens the wallet at once, with no notice, and keeps the choice on screen', async () => {
-      present(582);
-      const element = await render();
+    describe('«En este ordenador»', () => {
+      beforeEach(() => sessionStorage.clear());
+      afterEach(() => sessionStorage.clear());
 
-      card(element, 'En este ordenador')!.click();
+      async function chooseThisComputer(): Promise<HTMLElement> {
+        present(582);
+        const element = await render();
+        const button = card(element, 'En este ordenador')!;
+        button.focus();
+        button.click();
+        fixture.detectChanges();
+        return element;
+      }
 
-      expect(dialog(element)).toBeNull();
-      expect(openWallet).toHaveBeenCalledWith(ONBOARDING_URL);
-      expect(element.querySelector('[data-testid="where-choice"]')).not.toBeNull();
+      it('opens the wallet at once and goes straight to «Sigue en tu cartera», without the QR or the steps of the phone', async () => {
+        const element = await chooseThisComputer();
+
+        expect(dialog(element)).toBeNull();
+        expect(openWallet).toHaveBeenCalledWith(ONBOARDING_URL);
+        const title = element.querySelector('h1')!;
+        expect(title.textContent?.trim()).toBe('Sigue en tu cartera');
+        expect(document.activeElement).toBe(title);
+        expect(element.querySelector('[data-testid="opened-description"]')?.textContent?.trim()).toBe(
+          'La hemos abierto en otra pestaña. Termina allí y esta página avanzará sola.',
+        );
+        expect(element.querySelector('[data-testid="where-choice"]')).toBeNull();
+        expect(element.querySelector('[data-testid="save-steps"]')).toBeNull();
+        expect(element.querySelector('img[width="280"]')).toBeNull();
+        expect(buttonWith(element, 'Ya lo he guardado')).toBeDefined();
+      });
+
+      it('until the service says it was opened, the way out is «Elegir otro dispositivo», which leads to the QR', async () => {
+        const element = await chooseThisComputer();
+        expect(buttonWith(element, 'Algo ha fallado: empezar con otro código')).toBeUndefined();
+
+        click(element, 'Elegir otro dispositivo');
+        expect(element.querySelector('[data-testid="where-choice"]')).not.toBeNull();
+        expect(document.activeElement).toBe(element.querySelector('h1'));
+
+        chooseMobile(element);
+        expect(element.querySelector('img[width="280"]')).not.toBeNull();
+      });
+
+      it('when the service says it was opened, the view stays and only the way out changes', async () => {
+        const element = await chooseThisComputer();
+
+        flow.opened.set(true);
+        fixture.detectChanges();
+
+        expect(element.querySelector('h1')?.textContent?.trim()).toBe('Sigue en tu cartera');
+        expect(buttonWith(element, 'Elegir otro dispositivo')).toBeUndefined();
+        expect(buttonWith(element, 'Algo ha fallado: empezar con otro código')).toBeDefined();
+      });
+
+      it('when the portal renews the code because nobody opened it, asks again where to keep it', async () => {
+        const element = await chooseThisComputer();
+
+        present(582, `${ONBOARDING_URL}2`);
+        fixture.detectChanges();
+
+        expect(element.querySelector('[data-testid="where-choice"]')).not.toBeNull();
+        expect(document.activeElement).toBe(element.querySelector('h1'));
+      });
+
+      it('when the code expires and nobody opened it, offers a new one', async () => {
+        const element = await chooseThisComputer();
+
+        present(-1);
+        fixture.detectChanges();
+
+        expect(element.querySelector('h1')?.textContent?.trim()).not.toBe('Sigue en tu cartera');
+        expect(buttonWith(element, 'Crear un código QR nuevo')).toBeDefined();
+      });
+
+      it('has no accessibility violations', async () => {
+        const element = await chooseThisComputer();
+
+        expect(await axe(element)).toHaveNoViolations();
+      });
     });
 
     it('AC-02, AC-14: the QR is the main action and there is no link to copy', async () => {
@@ -295,13 +365,15 @@ describe('CredentialOfferComponent', () => {
       expect(flow.renew).not.toHaveBeenCalled();
 
       // The second time it asks first: a new address voids what is open in the other tab.
+      fixture.detectChanges();
+      click(element, 'Elegir otro dispositivo');
       card(element, 'En este ordenador')!.click();
       fixture.detectChanges();
       expect(dialog(element)).not.toBeNull();
       expect(flow.renew).not.toHaveBeenCalled();
       expect(open).not.toHaveBeenCalled();
 
-      click(element, 'Crear otro código');
+      click(element, 'Crear un código QR nuevo');
       await Promise.resolve();
 
       expect(openWallet).toHaveBeenCalledTimes(1);
@@ -373,6 +445,7 @@ describe('CredentialOfferComponent', () => {
 
       expect(dialog(element)).toBeNull();
       expect(openWallet).toHaveBeenCalledWith(LONG_URL);
+      expect(element.querySelector('h1')?.textContent?.trim()).toBe('Sigue en tu cartera');
     });
 
     it('AC-05: when the QR fails to generate, behaves as without QR', async () => {
@@ -607,7 +680,7 @@ describe('CredentialOfferComponent', () => {
       expect(panel.textContent).toContain('Lo que tengas abierto en el móvil o en la otra pestaña dejará de funcionar.');
       expect(Array.from(panel.querySelectorAll('button')).map((b) => b.textContent?.trim())).toEqual([
         'Seguir esperando',
-        'Crear otro código',
+        'Crear un código QR nuevo',
       ]);
       expect(flow.renew).not.toHaveBeenCalled();
       expect(flow.newCode).not.toHaveBeenCalled();
@@ -635,11 +708,11 @@ describe('CredentialOfferComponent', () => {
       expect(flow.renew).not.toHaveBeenCalled();
     });
 
-    it('«Crear otro código» asks for the new offer as the holder, and the choice of device comes back on a computer', async () => {
+    it('«Crear un código QR nuevo» asks for the new offer as the holder, and the choice of device comes back on a computer', async () => {
       const element = await renderOpened();
       click(element, 'Algo ha fallado: empezar con otro código');
 
-      click(element, 'Crear otro código');
+      click(element, 'Crear un código QR nuevo');
 
       expect(flow.renew).toHaveBeenCalledTimes(1);
       expect(flow.renew).toHaveBeenCalledWith('r2');
@@ -703,20 +776,20 @@ describe('CredentialOfferComponent', () => {
       expect(element.querySelector('[role="timer"]')).toBeNull();
     });
 
-    it('AC-06: while the address is valid there is no «Pedir un código QR nuevo»', async () => {
+    it('AC-06: while the address is valid there is no «Crear un código QR nuevo»', async () => {
       present(582);
 
       const element = await render();
 
-      expect(buttonWith(element, 'Pedir un código QR nuevo')).toBeUndefined();
+      expect(buttonWith(element, 'Crear un código QR nuevo')).toBeUndefined();
     });
 
-    it('EUD-286 AC-06, EUD-359 AC-07: «Pedir un código QR nuevo» asks the flow for a new code', async () => {
+    it('EUD-286 AC-06, EUD-359 AC-07: «Crear un código QR nuevo» asks the flow for a new code', async () => {
       present(-1);
       const element = await render();
       chooseMobile(element);
 
-      click(element, 'Pedir un código QR nuevo');
+      click(element, 'Crear un código QR nuevo');
 
       expect(flow.newCode).toHaveBeenCalledTimes(1);
       expect(flow.newCode).toHaveBeenCalledWith('r2');

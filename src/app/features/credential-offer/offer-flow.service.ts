@@ -131,7 +131,7 @@ export class OfferFlowService {
   }
 
   /**
-   * «Generar un código nuevo» con el QR caducado (AC-06). Solo con el QR
+   * «Crear un código QR nuevo» con el QR caducado (AC-06). Solo con el QR
    * caducado: una segunda pulsación, ya generando, no pide otro (EC-07).
    */
   async newCode(requestId: string): Promise<void> {
