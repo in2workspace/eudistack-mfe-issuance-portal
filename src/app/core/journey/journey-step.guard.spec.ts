@@ -223,6 +223,57 @@ describe('journeyStepGuard', () => {
     });
   });
 
+  describe('requests reported as not correct (EUD-417)', () => {
+    const reported = (id: string): JourneyRequest => ({ id, status: 'not_available', not_available_reason: 'under_review' });
+
+    it('AC-07: lets the holder into the Datos of a single reported request, as after a reload', async () => {
+      // Arrange
+      getJourney.mockReturnValue(journey([reported('r1')]));
+
+      // Act
+      const result = await run(DATA, 'r1');
+
+      // Assert
+      expect(result).toBe(true);
+    });
+
+    it.each(['requests', 'entitlement', 'email'])('EC-01: %s goes to the Datos of the single reported request', async (path) => {
+      // Arrange
+      getJourney.mockReturnValue(journey([reported('r1')]));
+
+      // Act
+      const result = await run(path);
+
+      // Assert
+      expect(result).toBe('/requests/r1/data');
+    });
+
+    it('EC-02: with the email not verified, the Datos of the single reported request goes to Correo', async () => {
+      // Arrange
+      getJourney.mockReturnValue(journey([reported('r1')], { email_verification: verification(false) }));
+
+      // Act
+      const result = await run(DATA, 'r1');
+
+      // Assert
+      expect(result).toBe('/email');
+    });
+
+    it.each<[string, string | undefined, true | string]>([
+      ['requests', undefined, true],
+      [DATA, 'r1', '/requests'],
+    ])('AC-09: with two requests, %s (%s) answers %s', async (path, requestId, expected) => {
+      // Arrange
+      getJourney.mockReturnValue(journey([reported('r1'), available('r2')]));
+
+      // Act
+      const result = await run(path, requestId);
+
+      // Assert
+      expect(result).toBe(expected);
+    });
+  });
+
   it.each<Journey.StepEnum>(['entitlement_confirmed', 'offer_obtained'])(
     'EC-01 (EUD-286): a withdrawn journey at step %s goes to Inicio',
     async (step) => {

@@ -335,6 +335,52 @@ describe('UserDataComponent', () => {
     });
   });
 
+  describe('resuming a request reported as not correct (EUD-417)', () => {
+    const reported: JourneyRequest = { id: 'r2', status: 'not_available', not_available_reason: 'under_review' };
+
+    it('AC-06: a single reported request shows the notice with Salir as its only action', () => {
+      // Arrange
+      const list = [reported];
+
+      // Act
+      create(list);
+
+      // Assert
+      const actions = Array.from(element().querySelectorAll('button')).map((b) => b.textContent?.trim() || b.getAttribute('aria-label'));
+      expect(element().querySelector('h1')?.textContent).toBe('Tus datos se corrigen en el registro');
+      expect(actions).toEqual(['Salir']);
+      expect(TestBed.inject(StepBackService).action()).toBeNull();
+      expect(disputeRequestData).not.toHaveBeenCalled();
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('AC-08: Salir, once confirmed, withdraws the journey, discards the tokens and goes to Inicio', () => {
+      // Arrange
+      withdrawJourney.mockReturnValue(of({ state: 'withdrawn', step: 'email_verified' }));
+      create([reported]);
+
+      // Act
+      click('Salir');
+      click('Sí, salir');
+
+      // Assert
+      expect(withdrawJourney).toHaveBeenCalledTimes(1);
+      expect(discardTokens).toHaveBeenCalledTimes(1);
+      expect(navigate).toHaveBeenCalledWith(['/']);
+    });
+
+    it('AC-09: with several requests the reported one leaves for Solicitudes', () => {
+      // Arrange
+      const list = requests(reported);
+
+      // Act
+      create(list);
+
+      // Assert
+      expect(navigate).toHaveBeenCalledWith(['/', 'requests'], { replaceUrl: true });
+    });
+  });
+
   describe('going back to the requests (AC-24, wireframes)', () => {
     it('with several requests the way back is only the arrow next to the step, to Solicitudes', () => {
       create();
