@@ -95,6 +95,41 @@ describe('JourneyNavigator', () => {
       expect(stepUrl(verified([]))).toEqual(['/', 'requests']);
     });
 
+    const reported = (id: string): JourneyRequest => request(id, 'not_available', { not_available_reason: 'under_review' });
+
+    it('AC-06 (EUD-417): a single request reported as not correct goes to its Datos', () => {
+      // Arrange
+      const journey = verified([reported('r1')]);
+
+      // Act
+      const url = stepUrl(journey);
+
+      // Assert
+      expect(url).toEqual(['/', 'requests', 'r1', 'data']);
+    });
+
+    it('AC-09 (EUD-417): two requests, one reported as not correct, goes to Solicitudes', () => {
+      // Arrange
+      const journey = verified([reported('r1'), request('r2', 'available')]);
+
+      // Act
+      const url = stepUrl(journey);
+
+      // Assert
+      expect(url).toEqual(['/', 'requests']);
+    });
+
+    it('EC-02 (EUD-417): a single reported request with the email not verified goes to Correo', () => {
+      // Arrange
+      const journey = verified([reported('r1')], { email_verification: verification(false) });
+
+      // Act
+      const url = stepUrl(journey);
+
+      // Assert
+      expect(url).toEqual(['/', 'email']);
+    });
+
     it('a request with a current offer goes to its QR', () => {
       expect(
         stepUrl(

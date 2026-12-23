@@ -11,25 +11,31 @@ import {
   isEmailVerified,
   isJourneyActive,
   isJourneyClosed,
+  isSingleRequestDisputed,
   requestOf,
   stepUrl,
 } from './journey-navigator';
 
 /**
- * Cuándo se puede estar en cada ruta (design.md AD-8, AD-9). Correo, con las
- * solicitudes obtenidas y el correo sin verificar: el estado del correo y el
- * del código los distingue la pantalla. Solicitudes y Final piden el correo verificado.
- * Datos y QR piden además que `requestId` sea una solicitud del recorrido en
- * un estado que permita la pantalla: Datos, disponible; QR, disponible
- * (generando, confirma) o con oferta (recarga o código nuevo). Cualquier otra
- * (no disponible, guardada o que no es suya) lleva al paso que toca (EC-07).
+ * When each route can be visited (design.md AD-8, AD-9). Correo, with the
+ * requests obtained and the email not verified: the screen tells the email
+ * state from the code state. Solicitudes and Final need the email verified, and
+ * there is no Solicitudes when the only request has its data reported as not
+ * correct. Datos and QR also need `requestId` to be a request of the journey in
+ * a state the screen allows: Datos, available or that only reported request; QR,
+ * available (generating, it confirms) or with an offer (reload or new code). Any
+ * other one (not available, saved or not theirs) goes to the step the journey
+ * says (EC-07).
  */
 const ALLOWED: Record<string, (journey: Journey, requestId: string | null) => boolean> = {
   [ENTITLEMENT_PATH]: (journey) => journey.step === 'identified',
   [EMAIL_PATH]: (journey) => journey.step !== 'identified' && !isEmailVerified(journey),
-  [REQUESTS_PATH]: isEmailVerified,
+  [REQUESTS_PATH]: (journey) => isEmailVerified(journey) && !isSingleRequestDisputed(journey),
   [DONE_PATH]: isEmailVerified,
-  [DATA_ROUTE]: (journey, requestId) => isEmailVerified(journey) && isAvailable(requestOf(journey, requestId)),
+  [DATA_ROUTE]: (journey, requestId) => {
+    const request = requestOf(journey, requestId);
+    return isEmailVerified(journey) && (isAvailable(request) || (request !== undefined && isSingleRequestDisputed(journey)));
+  },
   [QR_ROUTE]: (journey, requestId) => {
     const status = requestOf(journey, requestId)?.status;
     return isEmailVerified(journey) && (status === 'available' || status === 'in_offer');

@@ -44,6 +44,16 @@ export function isAvailable(request: JourneyRequest | undefined): boolean {
 }
 
 /**
+ * The journey has a single request and the holder said its data is not correct.
+ * There is no list to choose from, so they stay on its Datos with the notice
+ * (prd.md §3.1; wireframes, Datos).
+ */
+export function isSingleRequestDisputed(journey: Journey): boolean {
+  const requests = requestsOf(journey);
+  return requests.length === 1 && requests[0].not_available_reason === 'under_review';
+}
+
+/**
  * Tiene una oferta que aún sirve. La caducidad que cuenta es la de la
  * dirección de alta si la hay y, si no, la de la oferta (design.md §3.3),
  * como en `resolveOfferAddress`.
@@ -58,10 +68,10 @@ export function hasCurrentOffer(request: JourneyRequest, now: number = Date.now(
 }
 
 /**
- * Ruta que corresponde al recorrido (design.md AD-8): sin solicitudes
- * obtenidas, Comprobación; sin correo verificado, Correo; con él, el QR de una
- * solicitud con oferta vigente, los Datos de la única solicitud si es
- * disponible o, si no, Solicitudes.
+ * Route that matches the journey (design.md AD-8): with no requests obtained
+ * yet, Comprobación; with the email not verified, Correo; once verified, the QR
+ * of a request with a current offer, the Datos of the only request if it is
+ * available or its data was reported as not correct or, otherwise, Solicitudes.
  */
 function screenUrl(journey: Journey): string[] {
   if (journey.step === 'identified') {
@@ -75,7 +85,7 @@ function screenUrl(journey: Journey): string[] {
   if (withOffer) {
     return qrUrl(withOffer.id);
   }
-  if (requests.length === 1 && isAvailable(requests[0])) {
+  if (requests.length === 1 && (isAvailable(requests[0]) || isSingleRequestDisputed(journey))) {
     return dataUrl(requests[0].id);
   }
   return ['/', REQUESTS_PATH];

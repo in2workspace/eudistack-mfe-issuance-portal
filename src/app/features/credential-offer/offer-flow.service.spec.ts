@@ -439,7 +439,7 @@ describe('OfferFlowService', () => {
     it.each<[string, JourneyRequest[]]>([
       ['a request that is not of the journey', [other, { id: 'r3', status: 'saved' }]],
       ['a request saved', [{ id: RID, status: 'saved' }]],
-      ['a request not available', [{ id: RID, status: 'not_available', not_available_reason: 'under_review' }]],
+      ['a request not available', [{ id: RID, status: 'not_available', not_available_reason: 'identity_mismatch' }]],
     ])('EC-07: %s goes to the step GET /journey says and confirms nothing', async (_name, requests) => {
       journeyApi.getJourney.mockReturnValue(journey(requests, { state: 'completed', step: 'offer_obtained' }));
 
@@ -448,6 +448,18 @@ describe('OfferFlowService', () => {
       expect(navigate).toHaveBeenCalledWith(['/', 'requests'], { replaceUrl: true });
       expect(journeyApi.confirmAndIssue).not.toHaveBeenCalled();
       expect(journeyApi.newOffer).not.toHaveBeenCalled();
+    });
+
+    it('AC-06 (EUD-417): a single request reported as not correct goes to its Datos and confirms nothing', async () => {
+      // Arrange
+      journeyApi.getJourney.mockReturnValue(journey([{ id: RID, status: 'not_available', not_available_reason: 'under_review' }]));
+
+      // Act
+      await flow().enter(RID);
+
+      // Assert
+      expect(navigate).toHaveBeenCalledWith(['/', 'requests', RID, 'data'], { replaceUrl: true });
+      expect(journeyApi.confirmAndIssue).not.toHaveBeenCalled();
     });
 
     it('a 410 from GET /journey goes to the session expired case', async () => {

@@ -7,7 +7,14 @@ import { ApiProblemError, JOURNEY_CLOSED, REQUEST_NOT_AVAILABLE, REQUEST_NOT_FOU
 import { EntitlementApi } from '../../../core/api/generated/authentic-source';
 import { AttestationPreview, Journey, JourneyApi } from '../../../core/api/generated/journey';
 import { JourneyIssuanceStore } from '../../../core/journey/journey-issuance.store';
-import { JourneyNavigator, isAvailable, isJourneyClosed, requestOf, stepUrl } from '../../../core/journey/journey-navigator';
+import {
+  JourneyNavigator,
+  isAvailable,
+  isJourneyClosed,
+  isSingleRequestDisputed,
+  requestOf,
+  stepUrl,
+} from '../../../core/journey/journey-navigator';
 import { REQUESTS_PATH, REQUEST_ID_PARAM, qrUrl } from '../../../core/journey/journey-paths';
 import { StepBackService } from '../../../shared/components/step-indicator/step-back.service';
 import { SESSION_ACTIONS } from '../../../core/session/session-actions';
@@ -65,9 +72,19 @@ export class UserDataComponent implements OnInit {
       });
   }
 
-  /** La guarda ya ha comprobado la solicitud: solo una carrera con otra pestaña la deja de tener disponible. */
+  /**
+   * The guard has already checked the request: it is available, or it is the only
+   * one and its data was reported as not correct. Only a race with another tab
+   * leaves it as neither.
+   */
   private show(journey: Journey): void {
     const request = requestOf(journey, this.requestId);
+    // Resuming after the report: the same notice as right after pressing the link.
+    if (request && isSingleRequestDisputed(journey)) {
+      this.disputed.set(true);
+      this.loading.set(false);
+      return;
+    }
     if (!isAvailable(request)) {
       void this.router.navigate(stepUrl(journey), { replaceUrl: true });
       return;

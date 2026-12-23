@@ -8,6 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-22
+
+### Fixed
+
+- **EUD-417**: al volver a entrar con una única solicitud cuyos datos el titular marcó como no correctos, el portal lleva a Datos con el aviso y «Salir», igual que justo después de pulsarlo, también al recargar la página. Antes mostraba Solicitudes («Tienes 1 solicitudes») con la solicitud marcada y solo «Terminar». Solicitudes sigue apareciendo solo con más de una solicitud, y con varias la marcada se ve como hasta ahora.
+
 ## [0.5.2] - 2026-12-21
 
 ### Fixed
