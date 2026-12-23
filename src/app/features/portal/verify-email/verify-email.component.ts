@@ -20,6 +20,7 @@ import { finalize } from 'rxjs';
 import {
   ApiProblemError,
   EMAIL_INVALID,
+  EMAIL_OF_ANOTHER_PERSON,
   EMAIL_REQUIRED,
   EMAIL_UNAVAILABLE,
   EXPIRED_CODE,
@@ -40,6 +41,7 @@ import { StepBackService } from '../../../shared/components/step-indicator/step-
 import { CodeInputComponent } from '../../../shared/components/code-input/code-input.component';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { injectCountdown } from '../../../shared/countdown';
+import { StepHelpComponent } from '../../../shared/components/step-help/step-help.component';
 import { StepIndicatorComponent } from '../../../shared/components/step-indicator/step-indicator.component';
 
 /** Mensaje bajo las casillas del código, anunciado en una región `aria-live="polite"`. */
@@ -87,7 +89,7 @@ function trimmedEmail(control: AbstractControl<string>): ValidationErrors | null
  */
 @Component({
   selector: 'app-verify-email',
-  imports: [ReactiveFormsModule, TranslatePipe, CodeInputComponent, ConfirmDialogComponent, StepIndicatorComponent],
+  imports: [ReactiveFormsModule, TranslatePipe, CodeInputComponent, ConfirmDialogComponent, StepIndicatorComponent, StepHelpComponent],
   templateUrl: './verify-email.component.html',
 })
 export class VerifyEmailComponent implements OnInit {
@@ -132,6 +134,15 @@ export class VerifyEmailComponent implements OnInit {
   protected readonly sendProblem = signal<SendProblem | null>(null);
   /** Cuenta atrás del `Retry-After` de un envío rechazado desde el estado del correo. */
   protected readonly retry = injectCountdown();
+  /**
+   * El correo que el servicio dijo que está en la cuenta de otra persona (409 de la comprobación del código o de
+   * la oferta). El aviso dura mientras el titular no lo cambie.
+   */
+  private readonly anotherPersonEmail = signal<string | null>(null);
+  /** Se avisa de que el correo escrito es de otra persona: no se envía otro código a él. */
+  protected emailOfAnotherPersonShown(): boolean {
+    return this.anotherPersonEmail() !== null && this.email.value.trim() === this.anotherPersonEmail();
+  }
   /** El correo que el servicio rechazó (400) sigue sin ser válido hasta que el titular lo cambie (ac.md ES-01). */
   private readonly rejectedEmail = signal<string | null>(null);
   protected readonly email = new FormControl('', {
@@ -237,6 +248,7 @@ export class VerifyEmailComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    const fromOffer = this.store.takeEmailOfAnotherPerson();
     this.journeyApi
       .getJourney()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -248,7 +260,12 @@ export class VerifyEmailComponent implements OnInit {
             void this.router.navigate(stepUrl(journey));
             return;
           }
-          if (verification) {
+          if (fromOffer) {
+            // La oferta dijo que el correo es de otra persona: vuelve al campo del correo con el aviso.
+            const email = verification?.email ?? journey.known_email ?? '';
+            this.email.setValue(email);
+            this.anotherPersonEmail.set(email.trim());
+          } else if (verification) {
             this.apply(verification);
             this.stage.set('code');
           } else {
@@ -271,7 +288,13 @@ export class VerifyEmailComponent implements OnInit {
 
   /** Estado 1, Enviarme un código: envía el código al correo y pasa al estado 2. */
   protected onSendCode(): void {
-    if (this.email.invalid || this.sending() || this.retry.seconds() > 0 || this.sendProblem() === 'noMoreCodes') {
+    if (
+      this.email.invalid ||
+      this.sending() ||
+      this.retry.seconds() > 0 ||
+      this.sendProblem() === 'noMoreCodes' ||
+      this.emailOfAnotherPersonShown()
+    ) {
       return;
     }
     this.sending.set(true);
@@ -370,6 +393,12 @@ export class VerifyEmailComponent implements OnInit {
   private onCheckError(error: unknown): void {
     const type = error instanceof ApiProblemError ? error.type : undefined;
     if (type === STEP_NOT_ALLOWED || type === JOURNEY_CLOSED) {
+      return;
+    }
+    if (type === EMAIL_OF_ANOTHER_PERSON) {
+      // El código era correcto, pero el correo es de la cuenta de otra persona: vuelve al campo del correo.
+      this.onChangeEmail();
+      this.anotherPersonEmail.set(this.email.value.trim());
       return;
     }
     if (type === INVALID_CODE) {

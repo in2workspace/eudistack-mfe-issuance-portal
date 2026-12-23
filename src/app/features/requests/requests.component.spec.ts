@@ -98,7 +98,7 @@ describe('RequestsComponent', () => {
     const root = fixture.nativeElement as HTMLElement;
 
     expect(root.querySelector('h1')?.textContent?.trim()).toBe('Tienes 3 solicitudes de DoctorID');
-    expect(root.querySelector('h1 + p')?.textContent?.trim()).toBe('Obtén un DoctorID por cada una.');
+    expect(root.querySelector('h1 + p')?.textContent?.trim()).toBe('Obtén tu DoctorID en cada una.');
   });
 
   it('title: without any type name in the requests, a generic one with the count', () => {
@@ -106,7 +106,7 @@ describe('RequestsComponent', () => {
     const root = fixture.nativeElement as HTMLElement;
 
     expect(root.querySelector('h1')?.textContent?.trim()).toBe('Tienes 2 solicitudes');
-    expect(root.querySelector('h1 + p')?.textContent?.trim()).toBe('Obtén una atestación por cada una.');
+    expect(root.querySelector('h1 + p')?.textContent?.trim()).toBe('Obtén una acreditación por cada una.');
   });
 
   it('asks GET /journey every time it is entered, to show the current status of each request', () => {
@@ -147,7 +147,7 @@ describe('RequestsComponent', () => {
     it('shows nothing about a request with nothing to recognise it by, but its status', () => {
       create();
 
-      expect(rows()[5].textContent).toContain('Has dicho que tus datos no son correctos. Pide que los corrijan en su origen.');
+      expect(rows()[5].textContent).toContain('Has dicho que tus datos no son correctos. Pide que los corrijan en el registro.');
     });
 
     it('never shows the opaque id of the request', () => {
@@ -160,8 +160,8 @@ describe('RequestsComponent', () => {
       [0, 'Guardada en tu cartera'],
       [1, 'Pendiente'],
       [2, 'Renovación'],
-      [3, 'No está a tu nombre. Pide a quien la solicitó que la revise.'],
-      [4, 'Tus datos de origen no coinciden con tu certificado. Pide que los actualicen.'],
+      [3, 'No está a tu nombre. Pide a quien la pidió que la revise.'],
+      [4, 'Los datos del registro no coinciden con los de tu certificado. Pide que los corrijan.'],
       [5, 'Has dicho que tus datos no son correctos'],
       [6, 'Pendiente de guardar en tu cartera'],
     ])('AC-01: row %s says its status in words: %s', (index, expected) => {
@@ -269,5 +269,71 @@ describe('RequestsComponent', () => {
     fixture.detectChanges();
 
     expect(await axe(element())).toHaveNoViolations();
+  });
+
+  describe('requests already issued to the holder (issued_at)', () => {
+    const ISSUED: JourneyRequest = {
+      id: 'r8',
+      status: 'available',
+      issued_at: '2026-12-17T10:00:00Z',
+      organization: 'Colegio de Madrid',
+      display_identifier: '28/000001',
+    };
+    const PENDING: JourneyRequest = { id: 'r9', status: 'available', organization: 'Colegio de Toledo' };
+    const issuedRows = (): HTMLElement[] => Array.from(element().querySelectorAll('[data-testid="issued-request"]'));
+
+    it('pending and issued: the pending ones in the list as before, the issued below in their own group', () => {
+      create([ISSUED, PENDING]);
+
+      expect(rows()).toHaveLength(1);
+      expect(rows()[0].textContent).toContain('Colegio de Toledo');
+      const group = element().querySelector('[data-testid="issued-group"]') as HTMLElement;
+      expect(group.querySelector('h2')?.textContent?.trim()).toBe('Ya guardados en tu cartera');
+      expect(issuedRows()).toHaveLength(1);
+      expect(group.compareDocumentPosition(rows()[0]) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    });
+
+    it('an issued row has the date and no status text of a pending one', () => {
+      create([ISSUED, PENDING]);
+
+      expect(issuedRows()[0].textContent).toContain('Colegio de Madrid');
+      expect(issuedRows()[0].textContent).toContain('Se guardó el 17/12/2026.');
+      expect(issuedRows()[0].textContent).not.toContain('Pendiente');
+    });
+
+    it('Guardarlo en otro equipo confirms that request: goes to its Data', () => {
+      create([ISSUED, PENDING]);
+
+      Array.from(issuedRows()[0].querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Guardarlo en otro equipo')!.click();
+
+      expect(navigate).toHaveBeenCalledWith(['/', 'requests', 'r8', 'data']);
+    });
+
+    it('only issued: no pending list, only the group', () => {
+      create([ISSUED]);
+
+      expect(rows()).toHaveLength(0);
+      expect(issuedRows()).toHaveLength(1);
+    });
+
+    it('requests that are not available keep their status text and stay with the pending ones', () => {
+      create([ISSUED, { id: 'r6', status: 'not_available', not_available_reason: 'under_review' }]);
+
+      expect(rows()).toHaveLength(1);
+      expect(rows()[0].textContent).toContain('Has dicho que tus datos no son correctos');
+      expect(rows()[0].querySelector('button')).toBeNull();
+    });
+
+    it('with no issued request there is no group', () => {
+      create();
+
+      expect(element().querySelector('[data-testid="issued-group"]')).toBeNull();
+    });
+
+    it('has no accessibility violations', async () => {
+      create([ISSUED, PENDING]);
+
+      expect(await axe(element())).toHaveNoViolations();
+    });
   });
 });

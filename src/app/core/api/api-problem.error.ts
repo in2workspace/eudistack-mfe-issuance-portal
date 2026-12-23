@@ -41,6 +41,11 @@ export const TOO_MANY_CODES = 'too_many_codes';
  * distingue por la llamada que lo recibe.
  */
 export const TOO_MANY_REQUESTS = 'too_many_requests';
+/**
+ * `type` del 409 de la comprobación del código o de la confirmación de la oferta: el correo ya está en la cuenta
+ * de otra persona en la cartera. El titular puede escribir otro correo.
+ */
+export const EMAIL_OF_ANOTHER_PERSON = 'email_of_another_person';
 /** `type` del 400 de la comprobación: el código no es correcto; gasta un intento. */
 export const INVALID_CODE = 'invalid_code';
 /** `type` del 400 de la comprobación: el código tiene más de 10 minutos o lo sustituyó otro. */

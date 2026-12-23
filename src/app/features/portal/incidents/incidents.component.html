@@ -135,3 +135,13 @@
     </div>
   </div>
 </main>
+
+<app-confirm-dialog
+  [open]="discardOpen()"
+  [title]="'incidents.discardDialog.title' | translate"
+  [description]="['incidents.discardDialog.description' | translate]"
+  [dismissLabel]="'incidents.discardDialog.keep' | translate"
+  [confirmLabel]="'incidents.discardDialog.confirm' | translate"
+  (dismissed)="onKeepWriting()"
+  (confirmed)="onConfirmDiscard()"
+/>

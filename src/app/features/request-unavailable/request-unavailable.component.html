@@ -50,9 +50,13 @@
     <button
       type="button"
       (click)="onExit()"
-      class="inline-flex h-10 items-center justify-center rounded-md bg-gray-900 px-6 text-sm font-medium text-white transition-colors hover:bg-gray-700"
+      class="inline-flex h-10 items-center justify-center rounded-md bg-brand-secondary px-6 text-sm font-medium text-brand-secondary-contrast transition-colors hover:opacity-90"
     >
       {{ 'requestUnavailable.exit' | translate }}
     </button>
+    @if (!several()) {
+      <app-other-certificate />
+    }
+    <app-step-help class="w-full text-left" />
   </div>
 </main>

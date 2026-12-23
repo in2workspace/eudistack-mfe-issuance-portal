@@ -8,21 +8,13 @@
     <h1 class="text-2xl font-bold text-gray-900">{{ 'noRequests.title' | translate }}</h1>
     <p class="text-gray-600">{{ 'noRequests.description' | translate }}</p>
 
-    @if (support(); as support) {
-      <div class="w-full rounded-lg border bg-gray-50 p-4 text-left text-sm text-gray-700" data-testid="no-requests-contact">
-        <p class="mb-2 font-semibold">{{ 'noRequests.contact' | translate }}</p>
-        <ul class="space-y-1">
-          <li>{{ 'error.support.email' | translate: { email: support.email } }}</li>
-        </ul>
-      </div>
-    }
-
     <button
       type="button"
       (click)="onHome()"
-      class="inline-flex h-10 items-center justify-center rounded-md bg-gray-900 px-6 text-sm font-medium text-white transition-colors hover:bg-gray-700"
+      class="inline-flex h-10 items-center justify-center rounded-md bg-brand-secondary px-6 text-sm font-medium text-brand-secondary-contrast transition-colors hover:opacity-90"
     >
       {{ 'noRequests.home' | translate }}
     </button>
+    <app-step-help class="w-full text-left" />
   </div>
 </main>

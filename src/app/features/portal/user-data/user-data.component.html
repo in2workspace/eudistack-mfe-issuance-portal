@@ -51,7 +51,7 @@
               @for (field of attestation()!.fields; track $index) {
                 <div>
                   <dt class="text-sm text-gray-500">{{ field.label }}</dt>
-                  <dd class="font-medium text-gray-900 break-words">{{ field.value }}</dd>
+                  <dd class="font-medium text-gray-900 break-words">{{ field.value?.trim() ? field.value : ('userData.notStated' | translate) }}</dd>
                 </div>
               }
             </dl>
@@ -73,7 +73,7 @@
             [disabled]="withdrawing() || continuing()"
             class="w-full inline-flex items-center justify-center rounded-md text-base font-medium h-12 px-6 bg-brand-secondary hover:opacity-90 text-brand-secondary-contrast transition-colors disabled:opacity-50"
           >
-            {{ 'userData.continue' | translate }}
+            {{ 'userData.continue' | translate: { name: attestation()?.type_name || ('userData.attestationFallback' | translate) } }}
           </button>
           <button
             type="button"
@@ -85,6 +85,7 @@
           </button>
         </div>
       }
+      <app-step-help />
     </div>
   </div>
 </div>

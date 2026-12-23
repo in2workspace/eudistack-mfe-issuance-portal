@@ -13,6 +13,7 @@ import { StepBackService } from '../../../shared/components/step-indicator/step-
 import { JourneyIssuanceStore } from '../../../core/journey/journey-issuance.store';
 import { JourneyNavigator } from '../../../core/journey/journey-navigator';
 import { SESSION_ACTIONS } from '../../../core/session/session-actions';
+import { PortalConfigService } from '../../../core/config/portal-config.service';
 
 expect.extend(toHaveNoViolations);
 
@@ -57,6 +58,7 @@ describe('UserDataComponent', () => {
       imports: [UserDataComponent, TranslateModule.forRoot()],
       providers: [
         provideRouter([]),
+        { provide: PortalConfigService, useValue: { config: () => null } },
         { provide: JourneyApi, useValue: { getJourney, withdrawJourney } },
         { provide: JourneyNavigator, useValue: { toSessionExpired, toCurrentStep } },
         { provide: EntitlementApi, useValue: { disputeRequestData } },
@@ -144,7 +146,7 @@ describe('UserDataComponent', () => {
 
       expect(element().querySelector('dl')).toBeNull();
       expect(element().textContent).toContain('Datos de tu DoctorID');
-      expect(button('Son correctos, continuar').disabled).toBe(false);
+      expect(button('Son correctos, crear mi DoctorID').disabled).toBe(false);
     });
 
     it('has no email field: the email is verified in Correo', () => {
@@ -165,11 +167,11 @@ describe('UserDataComponent', () => {
     });
   });
 
-  describe('Son correctos, continuar', () => {
+  describe('Son correctos, crear mi DoctorID', () => {
     it('goes to the QR of the request, which confirms it', () => {
       create();
 
-      click('Son correctos, continuar');
+      click('Son correctos, crear mi DoctorID');
 
       expect(navigate).toHaveBeenCalledWith(['/', 'requests', 'r2', 'offer']);
     });
@@ -178,8 +180,8 @@ describe('UserDataComponent', () => {
       navigate.mockReturnValue(new Promise(() => undefined));
       create();
 
-      button('Son correctos, continuar').click();
-      button('Son correctos, continuar').click();
+      button('Son correctos, crear mi DoctorID').click();
+      button('Son correctos, crear mi DoctorID').click();
 
       expect(navigate).toHaveBeenCalledTimes(1);
     });
@@ -188,11 +190,11 @@ describe('UserDataComponent', () => {
       navigate.mockResolvedValue(false);
       create();
 
-      button('Son correctos, continuar').click();
+      button('Son correctos, crear mi DoctorID').click();
       await fixture.whenStable();
       fixture.detectChanges();
 
-      expect(button('Son correctos, continuar').disabled).toBe(false);
+      expect(button('Son correctos, crear mi DoctorID').disabled).toBe(false);
     });
   });
 
@@ -217,8 +219,8 @@ describe('UserDataComponent', () => {
 
       click('Mis datos no son correctos');
 
-      expect(element().querySelector('h1')?.textContent).toBe('Tus datos se corrigen en su origen');
-      expect(element().textContent).toContain('Tu solicitud sigue abierta');
+      expect(element().querySelector('h1')?.textContent).toBe('Tus datos se corrigen en el registro');
+      expect(element().textContent).toContain('vuelve aquí para obtener tu acreditación');
       expect(element().querySelector('dl')).toBeNull();
       expect(button('Volver a mis solicitudes')).toBeDefined();
       expect(button('Salir')).toBeDefined();
@@ -234,15 +236,18 @@ describe('UserDataComponent', () => {
       expect(navigate).toHaveBeenCalledWith(['/', 'requests']);
     });
 
-    it('AC-06: Salir withdraws the journey, discards the tokens and goes to Inicio, without confirmation', () => {
+    it('AC-06 (UX CGCOM, punto 2): Salir asks first, then withdraws the journey, discards the tokens and goes to Inicio', () => {
       disputeRequestData.mockReturnValue(of(undefined));
       withdrawJourney.mockReturnValue(of({ state: 'withdrawn', step: 'email_verified' }));
       create();
       click('Mis datos no son correctos');
 
       click('Salir');
+      expect(element().querySelector('[role="dialog"]')?.textContent).toContain('¿Salir del portal?');
+      expect(withdrawJourney).not.toHaveBeenCalled();
 
-      expect(element().querySelector('[role="dialog"]')).toBeNull();
+      click('Sí, salir');
+
       expect(withdrawJourney).toHaveBeenCalledTimes(1);
       expect(discardTokens).toHaveBeenCalledTimes(1);
       expect(navigate).toHaveBeenCalledWith(['/']);
@@ -267,14 +272,14 @@ describe('UserDataComponent', () => {
 
       click('Mis datos no son correctos');
 
-      expect(element().textContent).toContain('No se ha podido anotar. Inténtalo de nuevo.');
+      expect(element().textContent).toContain('No hemos podido anotarlo. Inténtalo de nuevo.');
       expect(element().querySelector('dl')).not.toBeNull();
       expect(navigate).not.toHaveBeenCalled();
 
       click('Volver a intentarlo');
 
       expect(disputeRequestData).toHaveBeenCalledTimes(2);
-      expect(element().querySelector('h1')?.textContent).toBe('Tus datos se corrigen en su origen');
+      expect(element().querySelector('h1')?.textContent).toBe('Tus datos se corrigen en el registro');
     });
 
     it.each([
@@ -388,7 +393,7 @@ describe('UserDataComponent', () => {
       create();
 
       const labels = Array.from(element().querySelectorAll('button')).map((b) => b.textContent?.trim());
-      const continueAt = labels.indexOf('Son correctos, continuar');
+      const continueAt = labels.indexOf('Son correctos, crear mi DoctorID');
       expect(continueAt).toBeGreaterThanOrEqual(0);
       expect(labels.indexOf('Mis datos no son correctos')).toBe(continueAt + 1);
     });
@@ -433,7 +438,7 @@ describe('UserDataComponent', () => {
 
       click('Cancelar');
 
-      expect(element().querySelector('[role="dialog"]')?.textContent).toContain('¿Seguro que quieres cancelar?');
+      expect(element().querySelector('[role="dialog"]')?.textContent).toContain('¿Salir del portal?');
       expect(withdrawJourney).not.toHaveBeenCalled();
     });
 
@@ -441,20 +446,20 @@ describe('UserDataComponent', () => {
       create();
       click('Cancelar');
 
-      click('Seguir');
+      click('Seguir aquí');
 
       expect(element().querySelector('[role="dialog"]')).toBeNull();
       expect(withdrawJourney).not.toHaveBeenCalled();
       expect(navigate).not.toHaveBeenCalled();
     });
 
-    it('«Sí, cancelar» withdraws the journey, discards the tokens, forgets the pending call and goes to Inicio', () => {
+    it('«Sí, salir» withdraws the journey, discards the tokens, forgets the pending call and goes to Inicio', () => {
       withdrawJourney.mockReturnValue(of({ state: 'withdrawn', step: 'entitlement_confirmed' }));
       store.requestConfirmation('r2');
       create();
       click('Cancelar');
 
-      click('Sí, cancelar');
+      click('Sí, salir');
 
       expect(withdrawJourney).toHaveBeenCalledTimes(1);
       expect(discardTokens).toHaveBeenCalledTimes(1);
@@ -467,7 +472,7 @@ describe('UserDataComponent', () => {
       create();
       click('Cancelar');
 
-      click('Sí, cancelar');
+      click('Sí, salir');
 
       expect(discardTokens).toHaveBeenCalledTimes(1);
       expect(navigate).toHaveBeenCalledWith(['/']);
@@ -479,7 +484,7 @@ describe('UserDataComponent', () => {
       create();
       click('Cancelar');
 
-      click('Sí, cancelar');
+      click('Sí, salir');
 
       expect(navigate).not.toHaveBeenCalled();
       expect(store.pending()).toBeNull();
@@ -489,7 +494,7 @@ describe('UserDataComponent', () => {
       withdrawJourney.mockReturnValue(new Subject<Journey>());
       create();
       click('Cancelar');
-      click('Sí, cancelar');
+      click('Sí, salir');
 
       click('Cancelar');
 

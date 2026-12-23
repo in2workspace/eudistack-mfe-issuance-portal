@@ -21,24 +21,13 @@
           }
         </div>
 
+        @if (pending().length > 0) {
         <ul class="flex flex-col gap-4">
-          @for (request of requests(); track request.id; let i = $index) {
+          @for (request of pending(); track request.id; let i = $index) {
             <li class="rounded-lg border border-gray-200 p-4" data-testid="request">
               <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div class="flex flex-col gap-1" [id]="'request-info-' + i">
-                  @if (request.organization || request.display_identifier) {
-                    <p class="font-semibold text-gray-900">
-                      @if (request.organization) {
-                        <span>{{ request.organization }}</span>
-                      }
-                      @if (request.organization && request.display_identifier) {
-                        <span aria-hidden="true"> · </span>
-                      }
-                      @if (request.display_identifier) {
-                        <span>{{ 'requests.identifier' | translate: { identifier: request.display_identifier } }}</span>
-                      }
-                    </p>
-                  }
+                  <ng-container [ngTemplateOutlet]="identity" [ngTemplateOutletContext]="{ $implicit: request }" />
                   @if (request.requested_by && request.requested_at) {
                     <p class="text-sm text-gray-600">
                       {{ 'requests.requestedByOn' | translate: { by: request.requested_by, date: (request.requested_at | date: 'dd/MM/yyyy') } }}
@@ -68,6 +57,35 @@
             </li>
           }
         </ul>
+        }
+
+        @if (issued().length > 0) {
+          <section class="flex flex-col gap-4" aria-labelledby="issued-group-title" data-testid="issued-group">
+            <h2 id="issued-group-title" class="text-lg font-semibold text-gray-900">{{ 'requests.issuedTitle' | translate }}</h2>
+            <ul class="flex flex-col gap-4">
+              @for (request of issued(); track request.id; let i = $index) {
+                <li class="rounded-lg border border-gray-200 p-4" data-testid="issued-request">
+                  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div class="flex flex-col gap-1" [id]="'issued-info-' + i">
+                      <ng-container [ngTemplateOutlet]="identity" [ngTemplateOutletContext]="{ $implicit: request }" />
+                      <p class="text-sm font-medium text-green-700">
+                        {{ 'requests.issuedOn' | translate: { date: (request.issued_at | date: 'dd/MM/yyyy') } }}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      (click)="onCopy(request)"
+                      [attr.aria-describedby]="'issued-info-' + i"
+                      class="inline-flex items-center justify-center rounded-md text-sm font-medium h-10 px-4 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 transition-colors"
+                    >
+                      {{ 'alreadyIssued.copy' | translate }}
+                    </button>
+                  </div>
+                </li>
+              }
+            </ul>
+          </section>
+        }
 
         <div class="flex justify-end">
           <button
@@ -82,3 +100,20 @@
     </div>
   </div>
 </div>
+
+<ng-template #identity let-request>
+  @if (request.organization || request.display_identifier) {
+    <p class="font-semibold text-gray-900">
+      @if (request.organization) {
+        <span>{{ request.organization }}</span>
+      }
+      @if (request.organization && request.display_identifier) {
+        <span aria-hidden="true"> · </span>
+      }
+      @if (request.display_identifier) {
+        <span>{{ 'requests.identifier' | translate: { identifier: request.display_identifier } }}</span>
+      }
+    </p>
+  }
+</ng-template>
+

@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { Journey, JourneyApi } from '../api/generated/journey';
 import { ISSUANCE_PORTAL_ACCESS_TOKEN } from '../api/issuance-portal-api.interceptor';
 import { SESSION_ACTIONS } from '../session/session-actions';
-import { DATA_ROUTE, DONE_PATH, EMAIL_PATH, ENTITLEMENT_PATH, QR_ROUTE, REQUESTS_PATH, REQUEST_ID_PARAM } from './journey-paths';
+import { ALREADY_ISSUED_PATH, DATA_ROUTE, DONE_PATH, EMAIL_PATH, ENTITLEMENT_PATH, QR_ROUTE, REQUESTS_PATH, REQUEST_ID_PARAM } from './journey-paths';
 import {
   JourneyNavigator,
   isAvailable,
@@ -12,6 +12,7 @@ import {
   isJourneyActive,
   isJourneyClosed,
   isSingleRequestDisputed,
+  onlyIssuedAvailable,
   requestOf,
   stepUrl,
 } from './journey-navigator';
@@ -19,16 +20,18 @@ import {
 /**
  * When each route can be visited (design.md AD-8, AD-9). Correo, with the
  * requests obtained and the email not verified: the screen tells the email
- * state from the code state. Solicitudes and Final need the email verified, and
- * there is no Solicitudes when the only request has its data reported as not
- * correct. Datos and QR also need `requestId` to be a request of the journey in
- * a state the screen allows: Datos, available or that only reported request; QR,
- * available (generating, it confirms) or with an offer (reload or new code). Any
- * other one (not available, saved or not theirs) goes to the step the journey
- * says (EC-07).
- */
+ * state from the code state. Ya la tienes, with the requests obtained, the
+ * email not verified and every available request already issued. Solicitudes
+ * and Final need the email verified, and there is no Solicitudes when the only
+ * request has its data reported as not correct. Datos and QR also need
+ * `requestId` to be a request of the journey in a state the screen allows:
+ * Datos, available or that only reported request; QR, available (generating,
+ * it confirms) or with an offer (reload or new code). Any other one (not
+ * available, saved or not theirs) goes to the step the journey says (EC-07).
 const ALLOWED: Record<string, (journey: Journey, requestId: string | null) => boolean> = {
   [ENTITLEMENT_PATH]: (journey) => journey.step === 'identified',
+  [ALREADY_ISSUED_PATH]: (journey) =>
+    journey.step !== 'identified' && !isEmailVerified(journey) && onlyIssuedAvailable(journey.requests ?? []),
   [EMAIL_PATH]: (journey) => journey.step !== 'identified' && !isEmailVerified(journey),
   [REQUESTS_PATH]: (journey) => isEmailVerified(journey) && !isSingleRequestDisputed(journey),
   [DONE_PATH]: isEmailVerified,

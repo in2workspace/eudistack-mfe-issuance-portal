@@ -77,7 +77,7 @@ describe('journeyStepGuard', () => {
   it('AD-8: protects Comprobación, Correo, Datos and QR of a request', () => {
     const screens = routes.find((r) => r.path === '' && r.children)?.children ?? [];
 
-    for (const path of ['entitlement', 'email', 'requests', 'done', DATA, QR]) {
+    for (const path of ['entitlement', 'already-issued', 'email', 'requests', 'done', DATA, QR]) {
       expect({ path, guards: screens.find((r) => r.path === path)?.canActivate }).toEqual({
         path,
         guards: [journeyStepGuard],
@@ -105,6 +105,26 @@ describe('journeyStepGuard', () => {
       getJourney.mockReturnValue(journey([available('r1')], { email_verification: verification(false) }));
 
       expect(await run('email')).toBe(true);
+    });
+
+    it('Ya la tienes: with every available request already issued and the email not verified', async () => {
+      const issued = { ...available('r1'), issued_at: '2026-12-17T10:00:00Z' };
+      getJourney.mockReturnValue(journey([issued], { step: 'entitlement_confirmed', email_verification: undefined }));
+
+      expect(await run('already-issued')).toBe(true);
+    });
+
+    it('Ya la tienes: with a pending request goes to Correo', async () => {
+      const issued = { ...available('r1'), issued_at: '2026-12-17T10:00:00Z' };
+      getJourney.mockReturnValue(journey([issued, available('r2')], { step: 'entitlement_confirmed', email_verification: undefined }));
+
+      expect(await run('already-issued')).toBe('/email');
+    });
+
+    it('Ya la tienes: with the email verified goes to the step the journey says', async () => {
+      getJourney.mockReturnValue(journey([{ ...available('r1'), issued_at: '2026-12-17T10:00:00Z' }]));
+
+      expect(await run('already-issued')).toBe('/requests/r1/data');
     });
 
     it('AC-09: Final with the email verified, whatever the requests', async () => {

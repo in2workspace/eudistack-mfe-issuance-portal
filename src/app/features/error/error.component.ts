@@ -5,25 +5,27 @@ import { TranslateModule } from '@ngx-translate/core';
 import { combineLatest, firstValueFrom, map } from 'rxjs';
 import { TenantLanguageService } from '../../core/branding/tenant-language.service';
 import { PortalConfigService } from '../../core/config/portal-config.service';
-import { hasSupportEmail } from '../../core/config/support-details';
 import { DONE_PATH, ENTITLEMENT_PATH, REQUESTS_PATH, qrUrl } from '../../core/journey/journey-paths';
 import { JourneyApi } from '../../core/api/generated/journey';
 import { ISSUANCE_PORTAL_ACCESS_TOKEN } from '../../core/api/issuance-portal-api.interceptor';
 import { JourneyIssuanceStore } from '../../core/journey/journey-issuance.store';
 import { hasPendingRequests, isJourneyClosed } from '../../core/journey/journey-navigator';
 import { SESSION_ACTIONS } from '../../core/session/session-actions';
+import { OtherCertificateComponent } from '../../shared/components/other-certificate/other-certificate.component';
+import { StepHelpComponent } from '../../shared/components/step-help/step-help.component';
 import { ErrorReason, RETRY_REASONS, isErrorReason } from './error-reason';
 
 /**
  * Pantalla de error única (prd.md §3.4, wireframes, Error): título, texto y
  * acción principal de cada caso, sin códigos ni nombres de sistemas. Solo el
- * caso sin derecho muestra el contacto del soporte del tenant. El caso viene
+ * caso sin derecho ofrece volver a entrar con otro certificado y muestra la
+ * ayuda del tenant (UX CGCOM). El caso viene
  * de `error/:reason`, o de `data.reason` en la ruta de configuración no
  * disponible, que no depende de la configuración.
  */
 @Component({
   selector: 'app-error',
-  imports: [TranslateModule],
+  imports: [TranslateModule, OtherCertificateComponent, StepHelpComponent],
   templateUrl: './error.component.html',
 })
 export class ErrorComponent {
@@ -46,6 +48,15 @@ export class ErrorComponent {
   );
 
   protected readonly retrying = signal(false);
+
+  /**
+   * El tenant acepta entrar con la atestación (`login_attestation_scope`). Quien entra con ella no trae
+   * identificador personal, y el servicio no dice cómo entró el titular: en estos tenants, «No te encontramos»
+   * explica también que una copia necesita certificado o DNIe.
+   */
+  protected readonly acceptsAttestationLogin = computed(
+    () => !!this.portalConfig.config()?.login_attestation_scope,
+  );
 
   /** Con la atestación ya guardada: si quedan solicitudes pendientes. `null` mientras se consulta. */
   private readonly pendingLeft = signal<boolean | null>(null);
@@ -76,14 +87,6 @@ export class ErrorComponent {
   protected readonly canGoHome = computed(() => {
     const reason = this.reason();
     return reason !== null && RETRY_REASONS.includes(reason);
-  });
-
-  protected readonly support = computed(() => {
-    if (this.reason() !== 'not-entitled') {
-      return null;
-    }
-    const support = this.portalConfig.config()?.support;
-    return hasSupportEmail(support) ? support : null;
   });
 
   /**

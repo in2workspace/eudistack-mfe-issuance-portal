@@ -3,6 +3,8 @@ import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Request as SourceRequest } from '../../core/api/generated/authentic-source';
 import { EntitlementOutcomeStore } from '../../core/journey/entitlement-outcome.store';
+import { OtherCertificateComponent } from '../../shared/components/other-certificate/other-certificate.component';
+import { StepHelpComponent } from '../../shared/components/step-help/step-help.component';
 
 /**
  * Tus datos no coinciden (wireframes, Tus datos no coinciden; prd.md FR-18):
@@ -13,7 +15,8 @@ import { EntitlementOutcomeStore } from '../../core/journey/entitlement-outcome.
  * que debe actualizarlos en su origen. El contrato no da los valores de cada
  * dato, solo su nombre. El recorrido ya está retirado y los tokens
  * descartados por Comprobación. Solo se muestra con lo que Comprobación dejó
- * en memoria (`heldOutcomeGuard`).
+ * en memoria (`heldOutcomeGuard`). Con una sola solicitud ofrece volver a
+ * entrar con otro certificado; al pie, la ayuda del tenant (UX CGCOM).
  */
 /** El texto de Solicitudes que corresponde al problema de una solicitud no disponible. */
 function problemOf(status: SourceRequest['status']): 'notYours' | 'underReview' | 'mismatch' {
@@ -25,7 +28,7 @@ function problemOf(status: SourceRequest['status']): 'notYours' | 'underReview' 
 
 @Component({
   selector: 'app-request-unavailable',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, OtherCertificateComponent, StepHelpComponent],
   templateUrl: './request-unavailable.component.html',
 })
 export class RequestUnavailableComponent {
