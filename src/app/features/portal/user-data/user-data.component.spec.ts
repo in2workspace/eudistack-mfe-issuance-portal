@@ -347,20 +347,21 @@ describe('UserDataComponent', () => {
 
       // Assert
       const actions = Array.from(element().querySelectorAll('button')).map((b) => b.textContent?.trim() || b.getAttribute('aria-label'));
-      expect(element().querySelector('h1')?.textContent).toBe('Tus datos se corrigen en su origen');
+      expect(element().querySelector('h1')?.textContent).toBe('Tus datos se corrigen en el registro');
       expect(actions).toEqual(['Salir']);
       expect(TestBed.inject(StepBackService).action()).toBeNull();
       expect(disputeRequestData).not.toHaveBeenCalled();
       expect(navigate).not.toHaveBeenCalled();
     });
 
-    it('AC-08: Salir withdraws the journey, discards the tokens and goes to Inicio', () => {
+    it('AC-08: Salir, once confirmed, withdraws the journey, discards the tokens and goes to Inicio', () => {
       // Arrange
       withdrawJourney.mockReturnValue(of({ state: 'withdrawn', step: 'email_verified' }));
       create([reported]);
 
       // Act
       click('Salir');
+      click('Sí, salir');
 
       // Assert
       expect(withdrawJourney).toHaveBeenCalledTimes(1);
