@@ -35,11 +35,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Texts and help (UX review CGCOM, point 4)**: Inicio adds to "Ten a mano" access to the email and the fingerprint, face or PIN of the device, says about 7 minutes, and no longer promises to present the attestation "desde el dispositivo que prefieras". Datos says where the data come from and that they cannot be changed here, shows "No consta" for an empty field, and the button names what it does ("Son correctos, crear mi {{type}}"). Final adds "Qué pasa ahora": saved, the organisation reviews the data and lets the holder know, then they can sign in. Correo, Datos and QR show the tenant's support contact at their foot (`StepHelpComponent`).
 - **The QR moves on by itself (UX review CGCOM, point 7)**: while the code is shown the QR asks the service every 4 seconds whether the wallet saved the attestation (`GET /journey/requests/{request_id}/saved`, added to `api/journey.openapi.yaml`) and goes on as "Ya lo he guardado" does when it did. The button stays, with the line "Cuando tu cartera lo guarde, seguiremos solos. Si no avanza, pulsa «Ya lo he guardado»."
 
-## [0.6.0] - 2026-12-22
+## [0.6.0] - 2026-12-23
 
 ### Fixed
 
-- **EUD-417**: al volver a entrar con una única solicitud cuyos datos el titular marcó como no correctos, el portal lleva a Datos con el aviso y «Salir», igual que justo después de pulsarlo, también al recargar la página. Antes mostraba Solicitudes («Tienes 1 solicitudes») con la solicitud marcada y solo «Terminar». Solicitudes sigue apareciendo solo con más de una solicitud, y con varias la marcada se ve como hasta ahora.
+- **EUD-417**: al volver a entrar con una única solicitud cuyos datos el titular marcó como no correctos, el portal lleva a Datos con el aviso y «Salir», igual que justo después de pulsarlo, también al recargar la página y al abrir la dirección de Solicitudes (`/requests`). Antes mostraba Solicitudes («Tienes 1 solicitudes») con la solicitud marcada y solo «Terminar». Solicitudes sigue apareciendo solo con más de una solicitud, y con varias la marcada se ve como hasta ahora.
 
 ## [0.5.2] - 2026-12-21
 

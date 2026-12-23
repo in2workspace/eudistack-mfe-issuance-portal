@@ -25,9 +25,10 @@ import {
  * and Final need the email verified, and there is no Solicitudes when the only
  * request has its data reported as not correct. Datos and QR also need
  * `requestId` to be a request of the journey in a state the screen allows:
- * Datos, available or that only reported request; QR, available (generating,
- * it confirms) or with an offer (reload or new code). Any other one (not
- * available, saved or not theirs) goes to the step the journey says (EC-07).
+ * Datos, available or the only request when reported as not correct; QR,
+ * available (generating, it confirms) or with an offer (reload or new code).
+ * Any other one (not available, saved or not theirs) goes to the step the
+ * journey says (EC-07).
  */
 const ALLOWED: Record<string, (journey: Journey, requestId: string | null) => boolean> = {
   [ENTITLEMENT_PATH]: (journey) => journey.step === 'identified',
