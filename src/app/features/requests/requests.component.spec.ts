@@ -270,4 +270,70 @@ describe('RequestsComponent', () => {
 
     expect(await axe(element())).toHaveNoViolations();
   });
+
+  describe('requests already issued to the holder (issued_at)', () => {
+    const ISSUED: JourneyRequest = {
+      id: 'r8',
+      status: 'available',
+      issued_at: '2026-12-17T10:00:00Z',
+      organization: 'Colegio de Madrid',
+      display_identifier: '28/000001',
+    };
+    const PENDING: JourneyRequest = { id: 'r9', status: 'available', organization: 'Colegio de Toledo' };
+    const issuedRows = (): HTMLElement[] => Array.from(element().querySelectorAll('[data-testid="issued-request"]'));
+
+    it('pending and issued: the pending ones in the list as before, the issued below in their own group', () => {
+      create([ISSUED, PENDING]);
+
+      expect(rows()).toHaveLength(1);
+      expect(rows()[0].textContent).toContain('Colegio de Toledo');
+      const group = element().querySelector('[data-testid="issued-group"]') as HTMLElement;
+      expect(group.querySelector('h2')?.textContent?.trim()).toBe('Ya guardados en tu cartera');
+      expect(issuedRows()).toHaveLength(1);
+      expect(group.compareDocumentPosition(rows()[0]) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    });
+
+    it('an issued row has the date and no status text of a pending one', () => {
+      create([ISSUED, PENDING]);
+
+      expect(issuedRows()[0].textContent).toContain('Colegio de Madrid');
+      expect(issuedRows()[0].textContent).toContain('Se guardó el 17/12/2026.');
+      expect(issuedRows()[0].textContent).not.toContain('Pendiente');
+    });
+
+    it('Guardarlo en otro equipo confirms that request: goes to its Data', () => {
+      create([ISSUED, PENDING]);
+
+      Array.from(issuedRows()[0].querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Guardarlo en otro equipo')!.click();
+
+      expect(navigate).toHaveBeenCalledWith(['/', 'requests', 'r8', 'data']);
+    });
+
+    it('only issued: no pending list, only the group', () => {
+      create([ISSUED]);
+
+      expect(rows()).toHaveLength(0);
+      expect(issuedRows()).toHaveLength(1);
+    });
+
+    it('requests that are not available keep their status text and stay with the pending ones', () => {
+      create([ISSUED, { id: 'r6', status: 'not_available', not_available_reason: 'under_review' }]);
+
+      expect(rows()).toHaveLength(1);
+      expect(rows()[0].textContent).toContain('Has dicho que tus datos no son correctos');
+      expect(rows()[0].querySelector('button')).toBeNull();
+    });
+
+    it('with no issued request there is no group', () => {
+      create();
+
+      expect(element().querySelector('[data-testid="issued-group"]')).toBeNull();
+    });
+
+    it('has no accessibility violations', async () => {
+      create([ISSUED, PENDING]);
+
+      expect(await axe(element())).toHaveNoViolations();
+    });
+  });
 });

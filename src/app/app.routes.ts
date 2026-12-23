@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { journeyStepGuard } from './core/journey/journey-step.guard';
 import { heldOutcomeGuard } from './core/journey/entitlement-outcome.store';
 import {
+  ALREADY_ISSUED_PATH,
   DATA_ROUTE,
   DONE_PATH,
   EMAIL_PATH,
@@ -54,6 +55,13 @@ export const routes: Routes = [
         path: ENTITLEMENT_PATH,
         loadComponent: () =>
           import('./features/entitlement/entitlement.component').then((m) => m.EntitlementComponent),
+        canActivate: [journeyStepGuard],
+      },
+      {
+        // Ya la tienes: todas las solicitudes disponibles ya se emitieron; ofrece abrir la cartera o guardar otra copia.
+        path: ALREADY_ISSUED_PATH,
+        loadComponent: () =>
+          import('./features/already-issued/already-issued.component').then((m) => m.AlreadyIssuedComponent),
         canActivate: [journeyStepGuard],
       },
       {

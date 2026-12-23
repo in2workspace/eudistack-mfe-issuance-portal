@@ -28,6 +28,9 @@
         </button>
       }
       @if (reason === 'not-entitled') {
+        @if (acceptsAttestationLogin()) {
+          <p class="text-gray-600" data-testid="copy-needs-certificate">{{ 'error.not-entitled.copyHint' | translate }}</p>
+        }
         <app-other-certificate />
         <app-step-help class="w-full text-left" />
       }

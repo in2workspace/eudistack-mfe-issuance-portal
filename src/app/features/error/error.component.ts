@@ -49,6 +49,15 @@ export class ErrorComponent {
 
   protected readonly retrying = signal(false);
 
+  /**
+   * El tenant acepta entrar con la atestación (`login_attestation_scope`). Quien entra con ella no trae
+   * identificador personal, y el servicio no dice cómo entró el titular: en estos tenants, «No te encontramos»
+   * explica también que una copia necesita certificado o DNIe.
+   */
+  protected readonly acceptsAttestationLogin = computed(
+    () => !!this.portalConfig.config()?.login_attestation_scope,
+  );
+
   /** Con la atestación ya guardada: si quedan solicitudes pendientes. `null` mientras se consulta. */
   private readonly pendingLeft = signal<boolean | null>(null);
 

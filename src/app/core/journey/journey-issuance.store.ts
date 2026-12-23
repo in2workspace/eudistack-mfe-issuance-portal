@@ -42,8 +42,25 @@ export class JourneyIssuanceStore {
     this._pending.set(null);
   }
 
+  /** El servicio dijo que el correo es de otra persona al pedir la oferta: Correo lo explica al entrar. */
+  private readonly _emailOfAnotherPerson = signal(false);
+  readonly emailOfAnotherPerson = this._emailOfAnotherPerson.asReadonly();
+
+  flagEmailOfAnotherPerson(): void {
+    this._pending.set(null);
+    this._emailOfAnotherPerson.set(true);
+  }
+
+  /** Correo ya mostró el aviso: no se vuelve a mostrar. */
+  takeEmailOfAnotherPerson(): boolean {
+    const flagged = this._emailOfAnotherPerson();
+    this._emailOfAnotherPerson.set(false);
+    return flagged;
+  }
+
   /** El recorrido acaba: no queda nada en memoria. */
   clear(): void {
     this._pending.set(null);
+    this._emailOfAnotherPerson.set(false);
   }
 }

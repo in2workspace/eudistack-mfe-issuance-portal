@@ -1270,4 +1270,60 @@ describe('VerifyEmailComponent', () => {
       expect(await axe(element())).toHaveNoViolations();
     });
   });
+
+  describe('email of another person (409 email_of_another_person)', () => {
+    const MESSAGE = 'Otra persona usa este correo en su cartera. Escribe un correo solo tuyo.';
+    const error = (): HTMLElement | null => element().querySelector('#holder-email-error');
+
+    it('after the right code, goes back to the email field, with the email written and the error', () => {
+      create();
+      checkEmailCode.mockReturnValue(problem('email_of_another_person', 409));
+
+      paste(CODE);
+
+      expect(emailInput().value).toBe('maria@example.org');
+      expect(error()?.textContent?.trim()).toBe(MESSAGE);
+      expect(boxes()).toHaveLength(0);
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('does not send another code to the same email, and the holder can write another one', () => {
+      create();
+      checkEmailCode.mockReturnValue(problem('email_of_another_person', 409));
+      paste(CODE);
+
+      expect(button('Enviarme un código')!.disabled).toBe(true);
+      type('maria.otra@example.org');
+      fixture.detectChanges();
+
+      expect(error()).toBeNull();
+      expect(button('Enviarme un código')!.disabled).toBe(false);
+    });
+
+    it('when the offer says it, Correo opens at the email field with the error', () => {
+      store.flagEmailOfAnotherPerson();
+      create(verification({ verified: false }), 'entitlement_confirmed');
+
+      expect(emailInput().value).toBe('maria@example.org');
+      expect(error()?.textContent?.trim()).toBe(MESSAGE);
+      expect(boxes()).toHaveLength(0);
+      expect(store.emailOfAnotherPerson()).toBe(false);
+    });
+
+    it('from the offer with no verification yet, prefills the email the service knows', () => {
+      store.flagEmailOfAnotherPerson();
+      create(null, 'entitlement_confirmed', 'conocido@example.org');
+
+      expect(emailInput().value).toBe('conocido@example.org');
+      expect(error()?.textContent?.trim()).toBe(MESSAGE);
+    });
+
+    it('has no accessibility violations with the error', async () => {
+      create();
+      checkEmailCode.mockReturnValue(problem('email_of_another_person', 409));
+      paste(CODE);
+
+      expect(await axe(element())).toHaveNoViolations();
+    });
+  });
 });

@@ -8,6 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **A copy of an attestation the holder already has**: the request of the service gets the optional `issued_at` (`api/journey.openapi.yaml`, `api/authentic-source.openapi.yaml`). When every available request has it, a new step "Ya tienes tu {{type}}" (`already-issued`) says when the holder saved it and that it is in the wallet, with "Guardarlo en otro equipo", which goes on with the normal flow (email, data, offer), and "Salir", which ends the journey at once because nothing is pending. A holder who comes back while the journey is open gets it again, until a code is sent to the email. With several issued requests it lists them with their dates. In "Solicitudes" the issued ones go below the others, in their own group, with the date and "Guardarlo en otro equipo". An issued request no longer counts as pending (Final, "Quedan pendientes"). Requests that are not available keep their behaviour.
+- **Email of another person**: the `409 email_of_another_person` after the right code, or when the offer is requested, takes the holder back to the email field with "Otra persona usa este correo en su cartera. Escribe un correo solo tuyo." No new code is sent to that email until it changes.
+- **Copy needs certificate or DNIe**: in a tenant that accepts the attestation as a login (`login_attestation_scope`), "No encontramos tus datos" adds that a copy needs the certificate or the DNIe, next to "Volver a entrar". The portal does not know how the holder signed in, so the line shows for every holder in those tenants.
+
 ### Changed (hotfix/cgcom-ux-improvements, pending client approval)
 
 - **Review of the PR (22/12/2026)**: "En este ordenador" goes straight to "Sigue en tu cartera", without the QR and the steps of the phone while the service does not yet know that the wallet was opened; the QR is behind "Elegir otro dispositivo". If the portal renews the code because nobody opened it, the question comes back; if it expires, the button for a new code. The notice on leaving no longer names the certificate, because the holder can also sign in with the wallet. One name for one action, "Crear un código QR nuevo" (English: "Create a new QR code"), as in the sign-in page: the expired QR, the dialog that starts again and the error of the wallet address.

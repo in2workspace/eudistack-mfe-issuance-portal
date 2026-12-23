@@ -10,8 +10,9 @@ import {
 } from '../../core/api/api-problem.error';
 import { EntitlementApi, EntitlementResult } from '../../core/api/generated/authentic-source';
 import { HolderAuthService } from '../../core/auth/holder-auth.service';
+import { onlyIssuedAvailable } from '../../core/journey/journey-navigator';
 import { EntitlementOutcomeStore } from '../../core/journey/entitlement-outcome.store';
-import { EMAIL_PATH, NO_REQUESTS_PATH, REQUEST_UNAVAILABLE_PATH } from '../../core/journey/journey-paths';
+import { ALREADY_ISSUED_PATH, EMAIL_PATH, NO_REQUESTS_PATH, REQUEST_UNAVAILABLE_PATH } from '../../core/journey/journey-paths';
 import { SESSION_ACTIONS } from '../../core/session/session-actions';
 import { errorUrl } from '../error/error-reason';
 
@@ -66,7 +67,8 @@ export class EntitlementComponent implements OnInit {
 
   private onResult(result: EntitlementResult): void {
     if (result.result === 'confirmed') {
-      this.leaveTo(['/', EMAIL_PATH]);
+      // Todas las disponibles ya se emitieron: antes del correo, Ya la tienes dice que ya está en su cartera.
+      this.leaveTo(['/', onlyIssuedAvailable(result.requests) ? ALREADY_ISSUED_PATH : EMAIL_PATH]);
       return;
     }
     // El servicio ya ha retirado el recorrido: los tokens se descartan ya,

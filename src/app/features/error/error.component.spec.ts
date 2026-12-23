@@ -187,6 +187,18 @@ describe('ErrorComponent', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/', 'requests']);
   });
 
+  it('the tenant accepts the attestation as a login: not-entitled says a copy needs certificate or DNIe, with the way to sign in again', () => {
+    config.set({ ...configWith({ email: 'soporte@cgcom.example' }), login_attestation_scope: 'doctorid' });
+    const element = show('not-entitled');
+
+    expect(element.querySelector('[data-testid="copy-needs-certificate"]')?.textContent).toContain('error.not-entitled.copyHint');
+    expect(element.querySelector('[data-testid="other-certificate"]')).not.toBeNull();
+  });
+
+  it('the tenant only accepts the certificate: not-entitled has no copy hint', () => {
+    expect(show('not-entitled').querySelector('[data-testid="copy-needs-certificate"]')).toBeNull();
+  });
+
   it('UX CGCOM: not-entitled offers to sign in again with another certificate and shows the tenant help', async () => {
     const element = show('not-entitled');
 

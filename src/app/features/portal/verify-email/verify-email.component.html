@@ -28,12 +28,14 @@
               type="email"
               autocomplete="email"
               [formControl]="email"
-              [attr.aria-invalid]="email.touched && email.invalid"
-              [attr.aria-describedby]="email.touched && email.invalid ? 'holder-email-hint holder-email-error' : 'holder-email-hint'"
+              [attr.aria-invalid]="(email.touched && email.invalid) || emailOfAnotherPersonShown()"
+              [attr.aria-describedby]="(email.touched && email.invalid) || emailOfAnotherPersonShown() ? 'holder-email-hint holder-email-error' : 'holder-email-hint'"
               class="w-full rounded-md border border-gray-300 px-3 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-accent"
             />
             @if (email.touched && email.invalid) {
               <p id="holder-email-error" class="mt-1 text-sm text-red-700">{{ 'verifyEmail.email.invalid' | translate }}</p>
+            } @else if (emailOfAnotherPersonShown()) {
+              <p id="holder-email-error" class="mt-1 text-sm text-red-700" role="alert">{{ 'verifyEmail.email.ofAnotherPerson' | translate }}</p>
             }
           </div>
 
@@ -75,7 +77,7 @@
             }
             <button
               type="submit"
-              [disabled]="email.invalid || withdrawing() || sending() || retry.seconds() > 0 || sendProblem() === 'noMoreCodes'"
+              [disabled]="email.invalid || withdrawing() || sending() || retry.seconds() > 0 || sendProblem() === 'noMoreCodes' || emailOfAnotherPersonShown()"
               [attr.aria-busy]="sending()"
               data-testid="send-code"
               class="inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium h-10 px-4 bg-brand-secondary hover:opacity-90 text-brand-secondary-contrast transition-colors disabled:opacity-50"

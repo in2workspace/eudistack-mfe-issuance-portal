@@ -132,6 +132,34 @@ describe('EntitlementComponent', () => {
     expect(navigate).toHaveBeenCalledWith(['/', 'email'], { replaceUrl: true });
   });
 
+  describe('requests already issued to the holder (issued_at)', () => {
+    const issued: SourceRequest = { id: 'r2', status: 'available', renewal: false, issued_at: '2026-12-17T10:00:00Z' };
+
+    it('every available request already issued: goes to Ya la tienes, without keeping Comprobación in the history', () => {
+      create(of({ result: 'confirmed', requests: [issued] }));
+
+      expect(navigate).toHaveBeenCalledWith(['/', 'already-issued'], { replaceUrl: true });
+      expect(discardTokens).not.toHaveBeenCalled();
+    });
+
+    it('an issued request and one not available: the not available one does not stop Ya la tienes', () => {
+      create(
+        of({
+          result: 'confirmed',
+          requests: [issued, { id: 'r3', status: 'identity_mismatch', renewal: false }],
+        }),
+      );
+
+      expect(navigate).toHaveBeenCalledWith(['/', 'already-issued'], { replaceUrl: true });
+    });
+
+    it('an issued request and a pending one: goes to Correo as always', () => {
+      create(of({ result: 'confirmed', requests: [issued, available] }));
+
+      expect(navigate).toHaveBeenCalledWith(['/', 'email'], { replaceUrl: true });
+    });
+  });
+
   describe('result not_confirmed: the service has withdrawn the journey', () => {
     it('AC-03: reason no_requests goes to Sin solicitudes', () => {
       create(of({ result: 'not_confirmed', reason: 'no_requests', requests: [] }));

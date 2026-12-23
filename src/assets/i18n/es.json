@@ -242,5 +242,19 @@
   "stepHelp.title": "¿Problemas?",
   "stepHelp.email": "Escribe a {{email}}.",
   "stepHelp.form": "Abrir el formulario de contacto",
-  "credentialOffer.autoContinue": "Cuando tu cartera lo guarde, esta página avanzará sola. Si no avanza, pulsa «Ya lo he guardado»."
+  "credentialOffer.autoContinue": "Cuando tu cartera lo guarde, esta página avanzará sola. Si no avanza, pulsa «Ya lo he guardado».",
+  "alreadyIssued.title": "Ya tienes tu acreditación",
+  "alreadyIssued.titleSeveral": "Ya tienes tus acreditaciones",
+  "alreadyIssued.titleOfType": "Ya tienes tu {{type}}",
+  "alreadyIssued.titleOfTypeSeveral": "Ya tienes tus {{type}}",
+  "alreadyIssued.savedOn": "Se guardó el {{date}}. Está en tu cartera.",
+  "alreadyIssued.savedOnShort": "Se guardó el {{date}}.",
+  "alreadyIssued.inWallet": "Están en tu cartera.",
+  "alreadyIssued.other": "¿Lo quieres también en otro móvil u ordenador?",
+  "alreadyIssued.copy": "Guardarlo en otro equipo",
+  "alreadyIssued.exit": "Salir",
+  "requests.issuedTitle": "Ya guardados en tu cartera",
+  "requests.issuedOn": "Se guardó el {{date}}.",
+  "verifyEmail.email.ofAnotherPerson": "Otra persona usa este correo en su cartera. Escribe un correo solo tuyo.",
+  "error.not-entitled.copyHint": "Si entraste con tu acreditación, para guardar una copia tienes que identificarte con tu certificado o con tu DNIe."
 }
