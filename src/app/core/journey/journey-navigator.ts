@@ -76,8 +76,8 @@ export function hasCurrentOffer(request: JourneyRequest, now: number = Date.now(
  * obtenidas, Comprobación; sin correo verificado, Ya la tienes si todas las
  * disponibles ya están emitidas y no se ha pedido un código (con el código
  * pedido ya eligió guardar una copia), y si no, Correo; con él, el QR de una
- * solicitud con oferta vigente, los Datos de la única solicitud si es
- * disponible o, si no, Solicitudes.
+ * solicitud con oferta vigente, el de la única solicitud si es una copia (no
+ * pasa por Datos), los Datos de la única si es disponible o, si no, Solicitudes.
  */
 function screenUrl(journey: Journey): string[] {
   if (journey.step === 'identified') {
@@ -92,7 +92,7 @@ function screenUrl(journey: Journey): string[] {
     return qrUrl(withOffer.id);
   }
   if (requests.length === 1 && isAvailable(requests[0])) {
-    return dataUrl(requests[0].id);
+    return isIssuedCopy(requests[0]) ? qrUrl(requests[0].id) : dataUrl(requests[0].id);
   }
   return ['/', REQUESTS_PATH];
 }

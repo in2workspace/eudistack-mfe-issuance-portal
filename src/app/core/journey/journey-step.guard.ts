@@ -9,6 +9,7 @@ import {
   JourneyNavigator,
   isAvailable,
   isEmailVerified,
+  isIssuedCopy,
   isJourneyActive,
   isJourneyClosed,
   onlyIssuedAvailable,
@@ -22,7 +23,7 @@ import {
  * del código los distingue la pantalla. Ya la tienes, con las solicitudes obtenidas, el correo sin verificar y
  * todas las disponibles ya emitidas. Solicitudes y Final piden el correo verificado.
  * Datos y QR piden además que `requestId` sea una solicitud del recorrido en
- * un estado que permita la pantalla: Datos, disponible; QR, disponible
+ * un estado que permita la pantalla: Datos, disponible y no copia (`issued_at`); QR, disponible
  * (generando, confirma) o con oferta (recarga o código nuevo). Cualquier otra
  * (no disponible, guardada o que no es suya) lleva al paso que toca (EC-07).
  */
@@ -33,7 +34,10 @@ const ALLOWED: Record<string, (journey: Journey, requestId: string | null) => bo
   [EMAIL_PATH]: (journey) => journey.step !== 'identified' && !isEmailVerified(journey),
   [REQUESTS_PATH]: isEmailVerified,
   [DONE_PATH]: isEmailVerified,
-  [DATA_ROUTE]: (journey, requestId) => isEmailVerified(journey) && isAvailable(requestOf(journey, requestId)),
+  [DATA_ROUTE]: (journey, requestId) => {
+    const request = requestOf(journey, requestId);
+    return isEmailVerified(journey) && !!request && isAvailable(request) && !isIssuedCopy(request);
+  },
   [QR_ROUTE]: (journey, requestId) => {
     const status = requestOf(journey, requestId)?.status;
     return isEmailVerified(journey) && (status === 'available' || status === 'in_offer');

@@ -109,6 +109,16 @@ describe('JourneyNavigator', () => {
       expect(stepUrl(verified([request('r1', 'available')]))).toEqual(['/', 'requests', 'r1', 'data']);
     });
 
+    it('AC-01: with the email verified and a single request, a copy (issued_at), goes to its QR, not to Datos', () => {
+      expect(stepUrl(verified([request('r1', 'available', { issued_at: '2026-12-17T10:00:00Z' })]))).toEqual(['/', 'requests', 'r1', 'offer']);
+    });
+
+    it('EC-01: with the email verified and several copies goes to Solicitudes', () => {
+      const copy = (id: string): JourneyRequest => request(id, 'available', { issued_at: '2026-12-17T10:00:00Z' });
+
+      expect(stepUrl(verified([copy('r1'), copy('r2')]))).toEqual(['/', 'requests']);
+    });
+
     it('AC-01: with the email verified and several requests goes to Solicitudes', () => {
       expect(stepUrl(verified([request('r1', 'available'), request('r2', 'available')]))).toEqual(['/', 'requests']);
     });

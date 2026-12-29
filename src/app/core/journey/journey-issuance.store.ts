@@ -10,6 +10,7 @@ export interface PendingOffer {
   requestId: string;
   /** Nombre de la atestación de la solicitud, para el título de QR al reintentar; sin él, el genérico. */
   typeName?: string | null;
+  copy?: boolean;
 }
 
 /**
@@ -28,13 +29,13 @@ export class JourneyIssuanceStore {
   readonly pending = this._pending.asReadonly();
 
   /** QR pedirá la confirmación de la solicitud. */
-  requestConfirmation(requestId: string, typeName?: string | null): void {
-    this._pending.set({ call: 'confirmation', requestId, ...(typeName ? { typeName } : {}) });
+  requestConfirmation(requestId: string, typeName?: string | null, copy = false): void {
+    this._pending.set({ call: 'confirmation', requestId, ...(typeName ? { typeName } : {}), ...(copy ? { copy } : {}) });
   }
 
   /** QR caducado o fallo de un código nuevo: QR pedirá un código nuevo de la solicitud. */
-  requestNewOffer(requestId: string, typeName?: string | null): void {
-    this._pending.set({ call: 'offers', requestId, ...(typeName ? { typeName } : {}) });
+  requestNewOffer(requestId: string, typeName?: string | null, copy = false): void {
+    this._pending.set({ call: 'offers', requestId, ...(typeName ? { typeName } : {}), ...(copy ? { copy } : {}) });
   }
 
   /** La oferta ha llegado: no queda ninguna llamada por hacer. */

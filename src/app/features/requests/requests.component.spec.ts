@@ -301,12 +301,13 @@ describe('RequestsComponent', () => {
       expect(issuedRows()[0].textContent).not.toContain('Pendiente');
     });
 
-    it('Guardarlo en otro equipo confirms that request: goes to its Data', () => {
+    it('AC-03: Guardarlo en otro equipo goes to the QR of that request, without its Datos', () => {
       create([ISSUED, PENDING]);
 
       Array.from(issuedRows()[0].querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Guardarlo en otro equipo')!.click();
 
-      expect(navigate).toHaveBeenCalledWith(['/', 'requests', 'r8', 'data']);
+      expect(navigate).toHaveBeenCalledWith(['/', 'requests', 'r8', 'offer']);
+      expect(navigate).not.toHaveBeenCalledWith(['/', 'requests', 'r8', 'data']);
     });
 
     it('only issued: no pending list, only the group', () => {

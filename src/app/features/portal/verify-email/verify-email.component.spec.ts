@@ -7,7 +7,7 @@ import { axe, toHaveNoViolations } from 'jest-axe';
 import { NEVER, Observable, of, Subject, throwError } from 'rxjs';
 import { VerifyEmailComponent } from './verify-email.component';
 import { ApiProblemError, NETWORK_ERROR } from '../../../core/api/api-problem.error';
-import { EmailVerification, Journey, JourneyApi } from '../../../core/api/generated/journey';
+import { EmailVerification, Journey, JourneyApi, JourneyRequest } from '../../../core/api/generated/journey';
 import { TenantLanguageService } from '../../../core/branding/tenant-language.service';
 import { JourneyIssuanceStore } from '../../../core/journey/journey-issuance.store';
 import { StepBackService } from '../../../shared/components/step-indicator/step-back.service';
@@ -103,10 +103,9 @@ describe('VerifyEmailComponent', () => {
     current: EmailVerification | null = verification(),
     step: Journey.StepEnum = 'entitlement_confirmed',
     known_email?: string,
+    requests: JourneyRequest[] = [{ id: 'r1', status: 'available' }],
   ): void {
-    getJourney.mockReturnValue(
-      of({ state: 'in_progress', step, email_verification: current ?? undefined, known_email, requests: [{ id: 'r1', status: 'available' }] }),
-    );
+    getJourney.mockReturnValue(of({ state: 'in_progress', step, email_verification: current ?? undefined, known_email, requests }));
     fixture = TestBed.createComponent(VerifyEmailComponent);
     document.body.appendChild(fixture.nativeElement);
     fixture.detectChanges();
@@ -158,6 +157,35 @@ describe('VerifyEmailComponent', () => {
     fixture.destroy();
     create(verification());
     expect(stepOf()).toBe('Paso 1 de 3');
+  });
+
+  describe('step counter of a copy (issued_at)', () => {
+    const copy = (id: string): JourneyRequest => ({ id, status: 'available', issued_at: '2026-12-17T10:00:00Z' });
+    const stepOf = (): string | undefined => element().querySelector('[data-testid="step-indicator"]')?.textContent?.trim();
+
+    it('AC-01, EC-01: every available request is a copy (from Ya la tienes): "Paso 1 de 2", in both states', () => {
+      create(null, 'entitlement_confirmed', undefined, [copy('r1')]);
+      expect(stepOf()).toBe('Paso 1 de 2');
+
+      fixture.destroy();
+      create(verification(), 'entitlement_confirmed', undefined, [copy('r1'), copy('r2'), { id: 'r3', status: 'not_available' }]);
+      expect(stepOf()).toBe('Paso 1 de 2');
+    });
+
+    it('EC-02: a copy and a pending request: "Paso 1 de 3"', () => {
+      create(null, 'entitlement_confirmed', undefined, [copy('r1'), { id: 'r2', status: 'available' }]);
+
+      expect(stepOf()).toBe('Paso 1 de 3');
+    });
+
+    it('AC-06: back from the QR of a copy with the email of another person, still "Paso 1 de 2"', () => {
+      TestBed.inject(JourneyIssuanceStore).flagEmailOfAnotherPerson();
+
+      create(verification(), 'entitlement_confirmed', undefined, [copy('r1')]);
+
+      expect(stepOf()).toBe('Paso 1 de 2');
+      expect(element().querySelector('#holder-email-error')?.textContent?.trim()).toBe('Otra persona usa este correo en su cartera. Escribe un correo solo tuyo.');
+    });
   });
 
   it('Correo, estado 2: a small hint that the email may take a minute or be in junk, right above «¿No te ha llegado?»', () => {

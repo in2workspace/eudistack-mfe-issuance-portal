@@ -77,6 +77,9 @@ export class OfferFlowService {
   /** Nombre de la atestación de la solicitud, para el título del QR; `null` mientras no se sabe. */
   readonly typeName = this._typeName.asReadonly();
 
+  private readonly _copy = signal(false);
+  readonly copy = this._copy.asReadonly();
+
   private readonly _opened = signal(false);
   /**
    * The holder opened the address, in the phone or in this computer (the service says it). It stays true until a
@@ -105,6 +108,7 @@ export class OfferFlowService {
     const pending = this.store.pending();
     if (pending?.requestId === requestId) {
       this._typeName.set(pending.typeName ?? null);
+      this._copy.set(pending.copy === true);
       return this.request(pending.call, requestId);
     }
     const journey = await this.readJourney();
@@ -113,15 +117,16 @@ export class OfferFlowService {
     }
     const request = requestOf(journey, requestId);
     this._typeName.set(request?.attestation?.type_name ?? null);
+    this._copy.set(!!request?.issued_at);
     if (request?.offer) {
       // Recarga con la oferta ya obtenida: se presenta la que tiene el servicio (EC-02).
       this.present(request.offer);
     } else if (isAvailable(request) && isEmailVerified(journey)) {
-      this.store.requestConfirmation(requestId, this._typeName());
+      this.store.requestConfirmation(requestId, this._typeName(), this._copy());
       return this.request('confirmation', requestId);
     } else if (request?.status === 'in_offer') {
       // La solicitud tiene proceso pero no oferta (el alta falló): una oferta nueva del mismo proceso.
-      this.store.requestNewOffer(requestId, this._typeName());
+      this.store.requestNewOffer(requestId, this._typeName(), this._copy());
       return this.request('offers', requestId);
     } else {
       // Sin el correo verificado o con otro estado no se puede confirmar (AC-09, EC-07): al paso que toca.
@@ -138,7 +143,7 @@ export class OfferFlowService {
     if (this.presenter.status() !== 'expired') {
       return;
     }
-    this.store.requestNewOffer(requestId, this._typeName());
+    this.store.requestNewOffer(requestId, this._typeName(), this._copy());
     this.presenter.startLoading();
     this.resetAutoRenewal();
     return this.request('offers', requestId);
@@ -152,7 +157,7 @@ export class OfferFlowService {
     if (this.presenter.status() === 'loading') {
       return;
     }
-    this.store.requestNewOffer(requestId, this._typeName());
+    this.store.requestNewOffer(requestId, this._typeName(), this._copy());
     this.presenter.startLoading();
     this.resetAutoRenewal();
     return this.request('offers', requestId);

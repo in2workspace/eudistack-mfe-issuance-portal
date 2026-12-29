@@ -100,9 +100,9 @@ export class RequestsComponent implements OnInit {
     return request.status === 'available' || request.status === 'in_offer';
   }
 
-  /** «Guardarlo en otro equipo»: sigue el flujo normal de la solicitud, con sus Datos. */
+  /** «Guardarlo en otro equipo»: va al QR de la solicitud, sin sus Datos. */
   protected onCopy(request: JourneyRequest): void {
-    void this.router.navigate(dataUrl(request.id));
+    void this.router.navigate(qrUrl(request.id));
   }
 
   /** «Terminar»: va a Final. */
