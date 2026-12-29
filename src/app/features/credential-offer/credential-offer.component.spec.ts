@@ -47,6 +47,7 @@ describe('CredentialOfferComponent', () => {
     declareSaved: jest.Mock;
     autoRenew: jest.Mock;
     typeName: WritableSignal<string | null>;
+    copy: WritableSignal<boolean>;
     opened: WritableSignal<boolean>;
     autoRenews: WritableSignal<boolean>;
   };
@@ -64,6 +65,7 @@ describe('CredentialOfferComponent', () => {
       declareSaved: jest.fn().mockResolvedValue('saved'),
       autoRenew: jest.fn().mockResolvedValue(undefined),
       typeName: signal<string | null>(null),
+      copy: signal(false),
       opened: signal(false),
       autoRenews: signal(false),
     };
@@ -148,6 +150,14 @@ describe('CredentialOfferComponent', () => {
     const element = await render();
 
     expect(element.querySelector('[data-testid="step-indicator"]')?.textContent?.trim()).toBe('Paso 3 de 3');
+  });
+
+  it('AC-01, AC-03: the QR of a copy shows "Paso 2 de 2"', async () => {
+    flow.copy.set(true);
+
+    const element = await render();
+
+    expect(element.querySelector('[data-testid="step-indicator"]')?.textContent?.trim()).toBe('Paso 2 de 2');
   });
 
   it('wireframes, QR: the title names the attestation the service gives', async () => {

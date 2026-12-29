@@ -46,6 +46,7 @@ export class CredentialOfferComponent implements OnInit, OnDestroy {
   /** The second place card: «En esta tableta» on a tablet, «En este ordenador» otherwise. */
   protected readonly here = computed<'tablet' | 'computer'>(() => (this.layout.device() === 'tablet' ? 'tablet' : 'computer'));
   protected readonly typeName = this.flow.typeName;
+  protected readonly copy = this.flow.copy;
   /** The holder opened the address, in the phone or in this computer: the QR gives way to «Sigue en…». */
   protected readonly opened = this.flow.opened;
   /** The line under the QR says it renews by itself. */

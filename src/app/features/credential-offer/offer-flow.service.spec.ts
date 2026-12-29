@@ -271,6 +271,17 @@ describe('OfferFlowService', () => {
       expect(presenter.status()).toBe('ready');
     });
 
+    it('EC-04: repeating the confirmation of a copy keeps it a copy, without GET /journey', async () => {
+      store.requestConfirmation(RID, null, true);
+      journeyApi.confirmAndIssue.mockReturnValue(of(ticketOffer()));
+      const service = flow();
+
+      await service.enter(RID);
+
+      expect(service.copy()).toBe(true);
+      expect(journeyApi.getJourney).not.toHaveBeenCalled();
+    });
+
     it('AC-08: after a failed new code, entering QR again asks for a new code, not a confirmation', async () => {
       store.offerReceived();
       presenter.present({ url: `${WALLET}/t/old`, expiresAt: Date.now() - 1000 });
@@ -398,6 +409,41 @@ describe('OfferFlowService', () => {
 
       expect(journeyApi.confirmAndIssue).toHaveBeenCalledWith({ request_id: RID });
       expect(presenter.address()?.url).toBe(offer.onboarding_url);
+    });
+
+    it('AC-01, AC-03: a copy (issued_at) is confirmed on entering, as after Datos, and kept a copy to repeat the call', async () => {
+      journeyApi.getJourney.mockReturnValue(journey([{ id: RID, status: 'available', issued_at: '2026-12-17T10:00:00Z' }]));
+      journeyApi.confirmAndIssue.mockReturnValue(problem('onboarding_unavailable', 503));
+      const service = flow();
+
+      await service.enter(RID);
+
+      expect(journeyApi.confirmAndIssue).toHaveBeenCalledWith({ request_id: RID });
+      expect(service.copy()).toBe(true);
+      expect(store.pending()).toEqual({ call: 'confirmation', requestId: RID, copy: true });
+    });
+
+    it('EC-03: after a reload, the offer of a copy is presented and it is still a copy', async () => {
+      const current = ticketOffer('current');
+      journeyApi.getJourney.mockReturnValue(
+        journey([{ id: RID, status: 'in_offer', issued_at: '2026-12-17T10:00:00Z', offer: current }], { state: 'completed', step: 'offer_obtained' }),
+      );
+      const service = flow();
+
+      await service.enter(RID);
+
+      expect(service.copy()).toBe(true);
+      expect(journeyApi.confirmAndIssue).not.toHaveBeenCalled();
+    });
+
+    it('a request that is not a copy is not one', async () => {
+      journeyApi.getJourney.mockReturnValue(journey([{ id: RID, status: 'available' }]));
+      journeyApi.confirmAndIssue.mockReturnValue(of(ticketOffer()));
+      const service = flow();
+
+      await service.enter(RID);
+
+      expect(service.copy()).toBe(false);
     });
 
     it('AC-09: after reloading with the request available, a failed confirmation is repeated for the same request', async () => {

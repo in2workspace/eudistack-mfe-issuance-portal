@@ -35,7 +35,7 @@ import {
 import { EmailVerification, JourneyApi } from '../../../core/api/generated/journey';
 import { TenantLanguageService } from '../../../core/branding/tenant-language.service';
 import { JourneyIssuanceStore } from '../../../core/journey/journey-issuance.store';
-import { JourneyNavigator, isJourneyClosed, stepUrl } from '../../../core/journey/journey-navigator';
+import { JourneyNavigator, isJourneyClosed, onlyIssuedAvailable, stepUrl } from '../../../core/journey/journey-navigator';
 import { SESSION_ACTIONS } from '../../../core/session/session-actions';
 import { StepBackService } from '../../../shared/components/step-indicator/step-back.service';
 import { CodeInputComponent } from '../../../shared/components/code-input/code-input.component';
@@ -108,6 +108,7 @@ export class VerifyEmailComponent implements OnInit {
   protected readonly stage = signal<Stage>('email');
   protected readonly verification = signal<EmailVerification | null>(null);
   protected readonly loading = signal(true);
+  protected readonly totalSteps = signal(3);
   protected readonly checking = signal(false);
   protected readonly sending = signal(false);
   protected readonly cancelOpen = signal(false);
@@ -255,6 +256,7 @@ export class VerifyEmailComponent implements OnInit {
       .subscribe({
         next: (journey) => {
           const verification = journey.email_verification;
+          this.totalSteps.set(onlyIssuedAvailable(journey.requests ?? []) ? 2 : 3);
           if (verification?.verified) {
             // La guarda ya lo ha comprobado: solo una carrera con otra pestaña llega aquí.
             void this.router.navigate(stepUrl(journey));

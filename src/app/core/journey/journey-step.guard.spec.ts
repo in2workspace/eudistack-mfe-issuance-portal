@@ -121,10 +121,10 @@ describe('journeyStepGuard', () => {
       expect(await run('already-issued')).toBe('/email');
     });
 
-    it('Ya la tienes: with the email verified goes to the step the journey says', async () => {
+    it('Ya la tienes: with the email verified goes to the step the journey says, the QR of the single copy', async () => {
       getJourney.mockReturnValue(journey([{ ...available('r1'), issued_at: '2026-12-17T10:00:00Z' }]));
 
-      expect(await run('already-issued')).toBe('/requests/r1/data');
+      expect(await run('already-issued')).toBe('/requests/r1/offer');
     });
 
     it('AC-09: Final with the email verified, whatever the requests', async () => {
@@ -160,6 +160,12 @@ describe('journeyStepGuard', () => {
 
       expect(await run(QR, 'r2')).toBe(true);
     });
+
+    it('AC-03: QR of a copy, an available request with issued_at', async () => {
+      getJourney.mockReturnValue(journey([available('r1'), { ...available('r2'), issued_at: '2026-12-17T10:00:00Z' }]));
+
+      expect(await run(QR, 'r2')).toBe(true);
+    });
   });
 
   describe('EC-07: sends the holder to the step the journey says', () => {
@@ -175,6 +181,18 @@ describe('journeyStepGuard', () => {
       getJourney.mockReturnValue(journey(requests, { state: 'completed', step: 'offer_obtained' }));
 
       expect(await run(path, 'r2')).toBe(target);
+    });
+
+    it('AC-05: a link to the Datos of a copy, the single request, goes to its QR', async () => {
+      getJourney.mockReturnValue(journey([{ ...available('r2'), issued_at: '2026-12-17T10:00:00Z' }]));
+
+      expect(await run(DATA, 'r2')).toBe('/requests/r2/offer');
+    });
+
+    it('AC-05: a link to the Datos of a copy, with several requests, goes to Solicitudes', async () => {
+      getJourney.mockReturnValue(journey([available('r1'), { ...available('r2'), issued_at: '2026-12-17T10:00:00Z' }]));
+
+      expect(await run(DATA, 'r2')).toBe('/requests');
     });
 
     it('a link to the Datos of another request goes to the one the journey says, if it is the only one available', async () => {
